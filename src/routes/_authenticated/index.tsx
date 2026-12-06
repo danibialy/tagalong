@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Calendar, ChevronDown, Clock, MapPin, Search } from "lucide-react";
 
@@ -109,12 +109,12 @@ function Home() {
       </main>
 
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-border bg-background px-6 py-4">
-        <button
-          type="button"
-          className="mx-auto block min-h-14 w-full max-w-md rounded-2xl bg-cta text-xl font-semibold text-cta-foreground disabled:bg-disabled disabled:text-disabled-foreground"
+        <Link
+          to="/create-plan"
+          className="mx-auto flex min-h-14 w-full max-w-md items-center justify-center rounded-2xl bg-cta text-xl font-semibold text-cta-foreground"
         >
           Create a plan
-        </button>
+        </Link>
       </div>
 
       <BottomNav active="Home" />
