@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Database (Tagalong)
+- Schema mirrors ERD v3 in snake_case (profiles=User, user_roles=Role); keep names/PKs aligned with the ERD — why: user's coursework ERD is the source of truth.
+- Seat confirmation is derived from deposits.status = 'succeeded'; never add a confirmed status to seat_requests — why: single source of truth.
+- Chat/expense access goes through public.is_chat_member (organizer or accepted request) — why: one rule reused by all policies.
+- UT email domain check lives in public.handle_new_user trigger — why: enforced server-side regardless of client.
+- Profile photos: private `avatars` bucket, path `<user_id>/...`, shown via signed URLs — why: workspace blocks public buckets.
