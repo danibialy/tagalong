@@ -1,23 +1,166 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { Calendar, Clock, MapPin, Search } from "lucide-react";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { BottomNav } from "@/components/BottomNav";
+import { getHomePlans, type HomePlan } from "@/lib/plans.functions";
+import { PLAN_TYPE_LABEL, formatCost, formatPlanDate, formatReturn, formatTime, seatsLeft } from "@/lib/plan-format";
+
+const homePlansQuery = queryOptions({ queryKey: ["home-plans"], queryFn: () => getHomePlans() });
+
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Tagalong — Where to next?" },
+      { name: "description", content: "Find a ride, fill a seat and split the cost with other UT students." },
+      { property: "og:title", content: "Tagalong — Where to next?" },
+      { property: "og:description", content: "Find a ride, fill a seat and split the cost with other UT students." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(homePlansQuery),
+  component: Home,
+  errorComponent: () => (
+    <p role="alert" className="p-6 text-destructive">We couldn't load plans. Please try again.</p>
+  ),
+  notFoundComponent: () => <p className="p-6">Page not found.</p>,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+const chips = ["All", "Errand", "Day trip", "Overnight trip"];
+
+function Home() {
+  const { data: plans } = useSuspenseQuery(homePlansQuery);
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen bg-background pb-48">
+      <header className="bg-primary px-6 pb-8 pt-14 text-primary-foreground">
+        <div className="mx-auto max-w-md">
+          <p className="text-lg">Hi there,</p>
+          <h1 className="mt-1 text-4xl font-extrabold tracking-tight">Where to next?</h1>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-md px-6">
+        <label className="mt-6 flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-card px-4">
+          <Search className="size-6 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="sr-only">Search a destination</span>
+          <input
+            type="search"
+            placeholder="Search a destination"
+            className="min-w-0 flex-1 bg-transparent text-lg outline-hidden placeholder:text-muted-foreground"
+          />
+        </label>
+
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Plan type">
+          {chips.map((c, i) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={i === 0}
+              className={
+                i === 0
+                  ? "min-h-11 rounded-full bg-highlight px-5 text-base font-semibold text-highlight-foreground"
+                  : "min-h-11 rounded-full border border-border bg-card px-5 text-base text-foreground"
+              }
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
+        <h2 className="mt-8 text-3xl font-bold text-primary">Plans for you</h2>
+        <p className="mt-1 text-base text-muted-foreground">Plans that match your languages and interests come first</p>
+
+        {plans.length === 0 ? (
+          <p className="mt-6 rounded-2xl border border-border bg-card p-6 text-center text-lg">
+            No plans yet. Be the first to post one!
+          </p>
+        ) : (
+          <ul className="mt-6 space-y-4">
+            {plans.map((p) => (
+              <li key={p.planId}>
+                <PlanCard plan={p} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-border bg-background px-6 py-4">
+        <button
+          type="button"
+          className="mx-auto block min-h-14 w-full max-w-md rounded-2xl bg-cta text-xl font-semibold text-cta-foreground disabled:bg-disabled disabled:text-disabled-foreground"
+        >
+          Create a plan
+        </button>
+      </div>
+
+      <BottomNav />
     </div>
+  );
+}
+
+function PlanCard({ plan }: { plan: HomePlan }) {
+  const left = seatsLeft(plan.capacity, plan.seatsTaken);
+  return (
+    <article className="rounded-3xl border border-border bg-card p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="rounded-full bg-secondary px-3 py-1 text-base font-semibold text-primary">
+          {PLAN_TYPE_LABEL[plan.planType] ?? plan.planType}
+        </span>
+        <span className="rounded-full bg-highlight px-3 py-1 text-base font-semibold text-highlight-foreground">
+          {left === 0 ? "Full" : `${left} of ${plan.capacity} seats left`}
+        </span>
+      </div>
+
+      <h3 className="mt-4 text-2xl font-bold text-primary">{plan.destination}</h3>
+      <p className="mt-1 flex items-center gap-3 text-lg text-foreground">
+        <Calendar className="size-5 shrink-0 text-highlight" aria-hidden="true" />
+        {formatPlanDate(plan.date)}
+      </p>
+      {plan.title !== plan.destination && <p className="mt-1 text-base text-muted-foreground">{plan.title}</p>}
+
+      <ul className="mt-3 space-y-2 text-base text-foreground">
+        <li className="flex items-center gap-3">
+          <Clock className="size-5 shrink-0 text-highlight" aria-hidden="true" />
+          Departs {formatTime(plan.departureTime)}
+        </li>
+        {plan.estimatedReturn && (
+          <li className="flex items-center gap-3">
+            <Clock className="size-5 shrink-0 text-highlight" aria-hidden="true" />
+            Back ~{formatReturn(plan.estimatedReturn, plan.date)}
+          </li>
+        )}
+        <li className="flex items-center gap-3">
+          <MapPin className="size-5 shrink-0 text-highlight" aria-hidden="true" />
+          Meet at {plan.meetingPoint}
+        </li>
+      </ul>
+
+      {plan.languageExchange && (
+        <p className="mt-4 inline-block rounded-full border-2 border-highlight-foreground px-3 py-1 text-base font-semibold text-highlight-foreground">
+          Language exchange: {plan.languageExchange.speaks} ↔ {plan.languageExchange.practices}
+        </p>
+      )}
+
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-border pt-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
+            {plan.organizer.name.charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-lg">{plan.organizer.name}</p>
+            {plan.organizer.studentType && (
+              <p className="text-base capitalize text-muted-foreground">{plan.organizer.studentType} student</p>
+            )}
+          </div>
+        </div>
+        <p className="text-right">
+          <span className="text-2xl font-bold text-highlight-foreground">~{formatCost(plan.costPerPerson)}</span>
+          <span className="block text-base text-muted-foreground">/ person (est.)</span>
+        </p>
+      </div>
+    </article>
   );
 }
