@@ -16,7 +16,7 @@ const editPlanQuery = (planId?: string) =>
 
 export const Route = createFileRoute("/_authenticated/create-plan")({
   validateSearch: (search: Record<string, unknown>): { planId?: string } =>
-    typeof search.planId === "string" ? { planId: search.planId } : {},
+    typeof search["planId"] === "string" ? { planId: search["planId"] } : {},
   head: () => ({
     meta: [
       { title: "Create a plan — Tagalong" },
@@ -27,10 +27,11 @@ export const Route = createFileRoute("/_authenticated/create-plan")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: async ({ context, search }) => {
-    const plan = await context.queryClient.ensureQueryData(editPlanQuery(search.planId));
-    if (plan && search.planId && !plan.isOrganizer) {
-      throw redirect({ to: "/plans/$planId", params: { planId: search.planId } });
+  loaderDeps: ({ search }) => ({ planId: search.planId }),
+  loader: async ({ context, deps }) => {
+    const plan = await context.queryClient.ensureQueryData(editPlanQuery(deps.planId));
+    if (plan && deps.planId && !plan.isOrganizer) {
+      throw redirect({ to: "/plans/$planId", params: { planId: deps.planId } });
     }
   },
   component: CreatePlan,
