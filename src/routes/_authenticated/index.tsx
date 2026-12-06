@@ -125,6 +125,12 @@ function Home() {
 function PlanCard({ plan }: { plan: HomePlan }) {
   const left = seatsLeft(plan.capacity, plan.seatsTaken);
   return (
+    <Link
+      to="/plans/$planId"
+      params={{ planId: plan.planId }}
+      aria-label={`View ${plan.destination}`}
+      className="block rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+    >
     <article className="rounded-3xl border border-border bg-card p-5">
       <div className="flex items-center justify-between gap-2">
         <span className="rounded-full bg-secondary px-3 py-1 text-base font-semibold text-primary">
@@ -178,5 +184,6 @@ function PlanCard({ plan }: { plan: HomePlan }) {
         </p>
       </div>
     </article>
+    </Link>
   );
 }

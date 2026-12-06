@@ -31,6 +31,13 @@ export function formatReturn(estimatedReturn: string, planDate: string): string 
   return localDate === planDate ? `~${time}` : formatPlanDate(localDate);
 }
 
+export function formatReturnDateTime(estimatedReturn: string, planDate: string): string {
+  const d = new Date(estimatedReturn);
+  const localDate = d.toLocaleDateString("en-CA", { timeZone: TZ });
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
+  return localDate === planDate ? `~${time}` : `${formatPlanDate(localDate)} · ~${time}`;
+}
+
 export function seatsLeft(capacity: number, taken: number): number {
   return Math.max(0, capacity - taken);
 }

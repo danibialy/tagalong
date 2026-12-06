@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { HOME_PLAN_STATUSES } from "./plan-rules";
 
 export type HomePlan = {
   planId: string;
@@ -46,7 +47,7 @@ export const getHomePlans = createServerFn({ method: "GET" })
   const { data: plans, error } = await supabase
     .from("plans")
     .select("*")
-    .in("status", ["open", "full"])
+    .in("status", [...HOME_PLAN_STATUSES])
     .gte("date", today)
     .order("date", { ascending: true })
     .order("departure_time", { ascending: true })

@@ -1,14 +1,38 @@
 import { useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, Calendar, Clock, Info, MapPin, Minus, Plus, X } from "lucide-react";
 
 import { createPlan } from "@/lib/create-plan.functions";
-import { LANGUAGES, isFutureDate } from "@/lib/plan-form";
+import { getPlanDetails, updatePlan, type PlanDetails } from "@/lib/plan-details.functions";
+import { LANGUAGES, isFutureDate, type CreatePlanInput } from "@/lib/plan-form";
+
+const editPlanQuery = (planId?: string) =>
+  queryOptions({
+    queryKey: ["plan", planId ?? "new"],
+    queryFn: () => (planId ? getPlanDetails({ data: { planId } }) : Promise.resolve(null)),
+  });
 
 export const Route = createFileRoute("/_authenticated/create-plan")({
-  head: () => ({ meta: [{ title: "Create a plan — Tagalong" }, { name: "description", content: "Post a plan and fill your seats." }] }),
+  validateSearch: (search: Record<string, unknown>): { planId?: string } =>
+    typeof search.planId === "string" ? { planId: search.planId } : {},
+  head: () => ({
+    meta: [
+      { title: "Create a plan — Tagalong" },
+      { name: "description", content: "Post a plan and fill your seats." },
+      { property: "og:title", content: "Create a plan — Tagalong" },
+      { property: "og:description", content: "Post a plan and fill your seats." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  loader: async ({ context, search }) => {
+    const plan = await context.queryClient.ensureQueryData(editPlanQuery(search.planId));
+    if (plan && search.planId && !plan.isOrganizer) {
+      throw redirect({ to: "/plans/$planId", params: { planId: search.planId } });
+    }
+  },
   component: CreatePlan,
 });
 
@@ -35,24 +59,38 @@ function FieldError({ id, children }: { id: string; children: string }) {
   );
 }
 
+function toDateTimeInput(value: string): string {
+  const date = new Date(value);
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function CreatePlan() {
+  const { planId } = Route.useSearch();
+  const { data: initial } = useSuspenseQuery(editPlanQuery(planId));
+  return <PlanForm key={initial?.planId ?? "new"} initial={initial} />;
+}
+
+function PlanForm({ initial }: { initial: PlanDetails | null }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const save = useServerFn(createPlan);
+  const saveNewPlan = useServerFn(createPlan);
+  const saveExistingPlan = useServerFn(updatePlan);
+  const initialLanguages = initial?.languageExchange?.split("↔").map((language) => language.trim()) ?? [];
 
-  const [destination, setDestination] = useState("");
-  const [planType, setPlanType] = useState<"errand" | "day_trip" | "overnight" | "">("");
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
-  const [ret, setRet] = useState("");
-  const [capacity, setCapacity] = useState<number | null>(null);
-  const [cost, setCost] = useState("");
-  const [meeting, setMeeting] = useState("");
-  const [car, setCar] = useState<"own_car" | "rental_car" | "">("");
-  const [langA, setLangA] = useState("");
-  const [langB, setLangB] = useState("");
-  const [description, setDescription] = useState("");
-  const [link, setLink] = useState("");
+  const [destination, setDestination] = useState(initial?.destination ?? "");
+  const [planType, setPlanType] = useState<PlanDetails["planType"] | "">(initial?.planType ?? "");
+  const [date, setDate] = useState(initial?.date ?? "");
+  const [time, setTime] = useState(initial?.departureTime.slice(0, 5) ?? "");
+  const [ret, setRet] = useState(initial?.estimatedReturn ? toDateTimeInput(initial.estimatedReturn) : "");
+  const [capacity, setCapacity] = useState<number | null>(initial?.capacity ?? null);
+  const [cost, setCost] = useState(initial ? String(initial.costPerPerson) : "");
+  const [meeting, setMeeting] = useState(initial?.meetingPoint ?? "");
+  const [car, setCar] = useState<PlanDetails["carType"] | "">(initial?.carType ?? "");
+  const [langA, setLangA] = useState(initialLanguages[0] ?? "");
+  const [langB, setLangB] = useState(initialLanguages[1] ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [link, setLink] = useState(initial?.link ?? "");
 
   const dateError = date !== "" && !isFutureDate(date);
   const retDate = ret ? new Date(ret) : null;
@@ -79,44 +117,55 @@ function CreatePlan() {
   const ready = doneCount === done.length && !linkError;
 
   const mutation = useMutation({
-    mutationFn: save,
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["home-plans"] });
-      navigate({ to: "/" });
+    mutationFn: (input: CreatePlanInput) =>
+      initial
+        ? saveExistingPlan({ data: { planId: initial.planId, plan: input } })
+        : saveNewPlan({ data: input }),
+    onSuccess: async ({ planId }) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["home-plans"] }),
+        qc.invalidateQueries({ queryKey: ["plan", planId] }),
+      ]);
+      navigate({ to: "/plans/$planId", params: { planId } });
     },
   });
 
   const publish = () => {
     if (!ready || !retDate || capacity === null || !planType || !car) return;
     mutation.mutate({
-      data: {
-        destination: destination.trim(),
-        planType,
-        date,
-        departureTime: time,
-        estimatedReturn: retDate.toISOString(),
-        capacity,
-        costPerPerson: costNum,
-        meetingPoint: meeting.trim(),
-        carType: car,
-        languageA: langA,
-        languageB: langB,
-        description: description.trim() || undefined,
-        link: link.trim() || undefined,
-      },
+      destination: destination.trim(),
+      planType,
+      date,
+      departureTime: time,
+      estimatedReturn: retDate.toISOString(),
+      capacity,
+      costPerPerson: costNum,
+      meetingPoint: meeting.trim(),
+      carType: car,
+      languageA: langA,
+      languageB: langB,
+      description: description.trim() || undefined,
+      link: link.trim() || undefined,
     });
   };
 
   const hasErrors = dateError || retError || costError || langError;
+  const closeIcon = <X className="size-7" aria-hidden="true" />;
 
   return (
     <div className="min-h-screen bg-background pb-44">
       <header className="bg-primary px-4 pb-4 pt-8 text-primary-foreground">
         <div className="mx-auto flex max-w-md items-center gap-3">
-          <Link to="/" aria-label="Close" className="grid size-11 place-items-center rounded-full">
-            <X className="size-7" aria-hidden="true" />
-          </Link>
-          <h1 className="text-2xl font-semibold">Create a plan</h1>
+          {initial ? (
+            <Link to="/plans/$planId" params={{ planId: initial.planId }} aria-label="Close" className="grid size-11 place-items-center rounded-full">
+              {closeIcon}
+            </Link>
+          ) : (
+            <Link to="/" aria-label="Close" className="grid size-11 place-items-center rounded-full">
+              {closeIcon}
+            </Link>
+          )}
+          <h1 className="text-2xl font-semibold">{initial ? "Edit plan" : "Create a plan"}</h1>
         </div>
       </header>
 
@@ -245,12 +294,12 @@ function CreatePlan() {
           {!ready && (
             <p className="mb-3 flex gap-2 text-base text-muted-foreground">
               <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-              {doneCount} of 10 required fields done. {hasErrors ? "Fix the errors and complete the rest to publish." : "Publish plan unlocks when all are complete."}
+              {doneCount} of 10 required fields done. {hasErrors ? "Fix the errors and complete the rest to save." : `${initial ? "Save changes" : "Publish plan"} unlocks when all are complete.`}
             </p>
           )}
-          {mutation.isError && <FieldError id="publish-error">We couldn't publish your plan. Please try again.</FieldError>}
+          {mutation.isError && <FieldError id="publish-error">We couldn't save your plan. Please try again.</FieldError>}
           <button type="button" disabled={!ready || mutation.isPending} onClick={publish} className="min-h-14 w-full rounded-2xl bg-cta text-xl font-semibold text-cta-foreground disabled:bg-disabled disabled:text-disabled-foreground">
-            {mutation.isPending ? "Publishing…" : "Publish plan"}
+            {mutation.isPending ? "Saving…" : initial ? "Save changes" : "Publish plan"}
           </button>
         </div>
       </div>

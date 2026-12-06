@@ -1,0 +1,235 @@
+import { useState, type ReactNode } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Calendar,
+  CarFront,
+  Clock,
+  ExternalLink,
+  FileText,
+  Languages,
+  MapPin,
+  Pencil,
+  Trash2,
+  UserRound,
+} from "lucide-react";
+
+import { BottomNav } from "@/components/BottomNav";
+import { cancelPlan, getPlanDetails } from "@/lib/plan-details.functions";
+import { PLAN_TYPE_LABEL, formatCost, formatPlanDate, formatReturnDateTime, formatTime, seatsLeft } from "@/lib/plan-format";
+
+const planQuery = (planId: string) =>
+  queryOptions({ queryKey: ["plan", planId], queryFn: () => getPlanDetails({ data: { planId } }) });
+
+export const Route = createFileRoute("/_authenticated/plans/$planId")({
+  head: () => ({
+    meta: [
+      { title: "Plan details — Tagalong" },
+      { name: "description", content: "See the plan, seats, shared cost and organizer." },
+      { property: "og:title", content: "Plan details — Tagalong" },
+      { property: "og:description", content: "See the plan, seats, shared cost and organizer." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(planQuery(params.planId)),
+  component: PlanPage,
+  errorComponent: () => <p role="alert" className="p-6 text-destructive">We couldn't load this plan. Please try again.</p>,
+  notFoundComponent: () => (
+    <main className="mx-auto max-w-md p-6">
+      <h1 className="text-2xl font-bold text-primary">Plan not found</h1>
+      <Link to="/" className="mt-5 flex min-h-12 items-center justify-center rounded-2xl bg-cta font-semibold text-cta-foreground">Back to Home</Link>
+    </main>
+  ),
+});
+
+function DetailRow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-3 text-lg">
+      <span className="mt-0.5 shrink-0 text-muted-foreground">{icon}</span>
+      <div className="min-w-0">{children}</div>
+    </li>
+  );
+}
+
+function PlanPage() {
+  const { planId } = Route.useParams();
+  const { data: plan } = useSuspenseQuery(planQuery(planId));
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const cancel = useServerFn(cancelPlan);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [comingSoon, setComingSoon] = useState(false);
+  const left = seatsLeft(plan.capacity, plan.seatsTaken);
+
+  const cancelMutation = useMutation({
+    mutationFn: cancel,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["home-plans"] }),
+        queryClient.invalidateQueries({ queryKey: ["plan", plan.planId] }),
+      ]);
+      navigate({ to: "/" });
+    },
+  });
+
+  return (
+    <div className={`min-h-screen bg-background ${plan.isOrganizer ? "pb-28" : "pb-56"}`}>
+      <header className="bg-primary px-4 pb-5 pt-8 text-primary-foreground">
+        <div className="mx-auto flex max-w-md items-center gap-3">
+          <Link to="/" aria-label="Back to Home" className="grid size-11 place-items-center rounded-full">
+            <ArrowLeft className="size-7" aria-hidden="true" />
+          </Link>
+          <h1 className="text-2xl font-semibold">{plan.isOrganizer ? "Your plan" : "Plan details"}</h1>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-md px-6 pt-6">
+        {plan.status === "cancelled" && (
+          <p className="mb-4 rounded-2xl border border-border bg-card p-4 text-base font-semibold text-primary">This plan is cancelled.</p>
+        )}
+
+        <section className="rounded-3xl border border-border bg-card p-5" aria-labelledby="plan-destination">
+          <span className="inline-block rounded-full bg-secondary px-3 py-1 text-base font-semibold text-primary">
+            {PLAN_TYPE_LABEL[plan.planType]}
+          </span>
+          <h2 id="plan-destination" className="mt-3 text-3xl font-bold text-foreground">{plan.destination}</h2>
+          <p className="mt-2 flex items-center gap-3 text-xl text-muted-foreground">
+            <Calendar className="size-5 shrink-0" aria-hidden="true" />
+            {formatPlanDate(plan.date)}
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
+            <span className="rounded-full bg-highlight px-3 py-2 text-base font-semibold text-highlight-foreground">
+              {left === 0 ? "No seats left" : `${left} of ${plan.capacity} seats left`}
+            </span>
+            <p className="text-right">
+              <span className="block text-3xl font-bold text-highlight-foreground">~{formatCost(plan.costPerPerson)}</span>
+              <span className="block text-base text-muted-foreground">/ person (est.)</span>
+            </p>
+          </div>
+          <p className="mt-3 text-base text-muted-foreground">Estimated by the organizer. The real cost is split after the trip.</p>
+        </section>
+
+        <section className="mt-5 rounded-3xl border border-border bg-card p-5" aria-label="Trip details">
+          <ul className="space-y-4">
+            <DetailRow icon={<Clock className="size-6" aria-hidden="true" />}>
+              <span className="font-semibold">Departure</span><br />{formatTime(plan.departureTime)}
+            </DetailRow>
+            <DetailRow icon={<Clock className="size-6" aria-hidden="true" />}>
+              <span className="font-semibold">Estimated return</span><br />
+              {plan.estimatedReturn ? formatReturnDateTime(plan.estimatedReturn, plan.date) : "Not specified"}
+            </DetailRow>
+            <DetailRow icon={<MapPin className="size-6" aria-hidden="true" />}>
+              <span className="font-semibold">Meeting point</span><br />{plan.meetingPoint}
+            </DetailRow>
+            <DetailRow icon={<CarFront className="size-6" aria-hidden="true" />}>
+              <span className="font-semibold">Car</span><br />{plan.carType === "own_car" ? "Own car" : "Rental car"}
+            </DetailRow>
+            {plan.languageExchange && (
+              <DetailRow icon={<Languages className="size-6" aria-hidden="true" />}>
+                <span className="font-semibold">Language exchange</span><br />{plan.languageExchange}
+              </DetailRow>
+            )}
+            <DetailRow icon={<FileText className="size-6" aria-hidden="true" />}>
+              <span className="font-semibold">Description</span><br />
+              <span className="whitespace-pre-wrap break-words">{plan.description || "No description added."}</span>
+            </DetailRow>
+            <DetailRow icon={<ExternalLink className="size-6" aria-hidden="true" />}>
+              <span className="font-semibold">Link</span><br />
+              {plan.link ? (
+                <a href={plan.link} target="_blank" rel="noreferrer" className="break-all font-semibold text-highlight-foreground underline underline-offset-4">
+                  Open rental or booking link
+                </a>
+              ) : "No link added."}
+            </DetailRow>
+          </ul>
+        </section>
+
+        <section className="mt-5 rounded-3xl border border-border bg-card p-5" aria-label="Organizer and driver">
+          <div className="flex items-center gap-4">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
+              {plan.organizer.name.charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xl font-bold">{plan.organizer.name}</p>
+              <p className="text-base font-semibold text-primary">Organizer and driver</p>
+              {plan.organizer.studentType && <p className="text-base capitalize text-muted-foreground">{plan.organizer.studentType} student</p>}
+            </div>
+            <UserRound className="ml-auto size-6 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </div>
+        </section>
+
+        {plan.isOrganizer ? (
+          <>
+            <Link
+              to="/create-plan"
+              search={{ planId: plan.planId }}
+              className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-cta text-xl font-semibold text-cta"
+            >
+              <Pencil className="size-5" aria-hidden="true" />
+              Edit plan
+            </Link>
+            <button
+              type="button"
+              onClick={() => setConfirmCancel(true)}
+              className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-lg font-semibold text-primary"
+            >
+              <Trash2 className="size-5" aria-hidden="true" />
+              Cancel plan
+            </button>
+
+            {confirmCancel && (
+              <section role="alertdialog" aria-labelledby="cancel-title" className="mt-3 rounded-3xl border-2 border-primary bg-card p-5">
+                <h2 id="cancel-title" className="text-xl font-bold text-primary">Cancel this plan?</h2>
+                <p className="mt-2 text-base text-muted-foreground">The plan stays saved as cancelled and disappears from Home.</p>
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <button type="button" onClick={() => setConfirmCancel(false)} className="min-h-12 rounded-2xl border-2 border-cta font-semibold text-cta">Keep plan</button>
+                  <button
+                    type="button"
+                    disabled={cancelMutation.isPending}
+                    onClick={() => cancelMutation.mutate({ data: { planId: plan.planId } })}
+                    className="min-h-12 rounded-2xl bg-cta font-semibold text-cta-foreground disabled:bg-disabled disabled:text-disabled-foreground"
+                  >
+                    {cancelMutation.isPending ? "Cancelling…" : "Yes, cancel"}
+                  </button>
+                </div>
+                {cancelMutation.isError && (
+                  <p role="alert" className="mt-3 flex items-center gap-2 text-base text-destructive">
+                    <AlertTriangle className="size-5" aria-hidden="true" /> We couldn't cancel your plan. Please try again.
+                  </p>
+                )}
+              </section>
+            )}
+
+            <section className="mt-7" aria-labelledby="requests-title">
+              <h2 id="requests-title" className="text-2xl font-bold text-primary">Seat requests</h2>
+              <p className="mt-3 rounded-2xl border border-border bg-card p-5 text-lg text-muted-foreground">No requests yet</p>
+            </section>
+          </>
+        ) : (
+          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-border bg-background px-6 py-3">
+            <div className="mx-auto max-w-md">
+              <button
+                type="button"
+                disabled={plan.status === "cancelled"}
+                onClick={() => setComingSoon(true)}
+                className="min-h-14 w-full rounded-2xl bg-cta text-xl font-semibold text-cta-foreground disabled:bg-disabled disabled:text-disabled-foreground"
+              >
+                {plan.status === "cancelled" ? "Plan cancelled" : comingSoon ? "Coming soon" : "Request to join"}
+              </button>
+              <p aria-live="polite" className="mt-2 text-center text-base text-muted-foreground">
+                $5 deposit + $1 service fee, charged only if you're accepted
+              </p>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <BottomNav active={plan.isOrganizer ? "My Plans" : "Home"} />
+    </div>
+  );
+}

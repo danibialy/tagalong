@@ -29,6 +29,13 @@
       "when": 1796516692656,
       "tag": "0003_language_exchange_to_text",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796518292846,
+      "tag": "0004_organizer_only_plan_updates",
+      "breakpoints": true
     }
   ]
 }
