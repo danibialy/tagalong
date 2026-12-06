@@ -1,0 +1,1 @@
+ALTER FUNCTION public.manage_seat_request(uuid,text,uuid) SECURITY DEFINER;

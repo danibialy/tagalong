@@ -38,3 +38,4 @@ use the editor.
 - Signed-in pages live under src/routes/_authenticated (ssr:false gate → /auth); server fns use requireSupabaseAuth; getHomePlans uses the server client only for accepted-seat counts — why: seat_requests RLS hides others' requests.
 - plans.language_exchange is text holding the plan's language pair (e.g. "Spanish ↔ English"), null = none — why: matches the ERD; pair is chosen per plan, not from profiles.
 - Brand colors are tokens in src/styles.css: primary=maroon, cta=navy (one main button per screen), highlight=blue with navy text, destructive=error only — why: user's design rules.
+- Seat actions use the authenticated manage_seat_request RPC with plan-row locking and lifecycle triggers; UI refreshes plan queries every two seconds — why: database-enforced transitions prevent overbooking and show organizer decisions without reloading.

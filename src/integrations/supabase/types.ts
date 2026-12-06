@@ -445,6 +445,10 @@ export type Database = {
         Returns: boolean
       }
       is_verified: { Args: { _user_id: string }; Returns: boolean }
+      manage_seat_request: {
+        Args: { _action: string; _plan_id: string; _request_id?: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "student" | "admin"

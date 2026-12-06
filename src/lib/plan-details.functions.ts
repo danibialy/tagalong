@@ -5,6 +5,19 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createPlanSchema, languagePair } from "./plan-form";
 import { canManagePlan } from "./plan-rules";
+import type { RequestStatus } from "./seat-request-rules";
+
+export type SeatRequestDetails = {
+  requestId: string;
+  status: RequestStatus;
+  name: string;
+  photoUrl: string | null;
+  studentType: string | null;
+  carStatus: string | null;
+  spoken: string[];
+  practice: string[];
+  interests: string[];
+};
 
 export type PlanDetails = {
   planId: string;
@@ -24,6 +37,8 @@ export type PlanDetails = {
   link: string | null;
   status: "open" | "full" | "cancelled" | "removed";
   isOrganizer: boolean;
+  myRequestStatus: RequestStatus | null;
+  requests: SeatRequestDetails[];
   organizer: { name: string; studentType: string | null };
 };
 
@@ -44,7 +59,7 @@ export const getPlanDetails = createServerFn({ method: "GET" })
     }
     if (!plan) throw notFound();
 
-    const [profileResult, acceptedResult] = await Promise.all([
+    const [profileResult, acceptedResult, requestsResult] = await Promise.all([
       context.supabase
         .from("profiles")
         .select("name, student_type")
@@ -56,11 +71,40 @@ export const getPlanDetails = createServerFn({ method: "GET" })
         .select("request_id", { count: "exact", head: true })
         .eq("plan_id", plan.plan_id)
         .eq("status", "accepted"),
+      context.supabase.from("seat_requests").select("request_id, user_id, status, created_at").eq("plan_id", plan.plan_id).order("created_at", { ascending: true }),
     ]);
 
-    if (profileResult.error || acceptedResult.error) {
+    if (profileResult.error || acceptedResult.error || requestsResult.error) {
       console.error(profileResult.error ?? acceptedResult.error);
       throw new Error("Could not load this plan");
+    }
+
+    const isOrganizer = canManagePlan(plan.user_id, context.userId);
+    const visibleRequests = requestsResult.data ?? [];
+    const requests: SeatRequestDetails[] = [];
+    if (isOrganizer && visibleRequests.length) {
+      const ids = visibleRequests.map((r) => r.user_id);
+      const [profiles, languages, interests] = await Promise.all([
+        context.supabase.from("profiles").select("user_id,name,photo_url,student_type,car_status").in("user_id", ids),
+        context.supabase.from("user_languages").select("user_id,language,type").in("user_id", ids),
+        context.supabase.from("user_interests").select("user_id, interests(name)").in("user_id", ids),
+      ]);
+      if (profiles.error || languages.error || interests.error) throw new Error("Could not load seat requests");
+      await Promise.all(visibleRequests.map(async (r) => {
+        const profile = profiles.data?.find((p) => p.user_id === r.user_id);
+        let photoUrl: string | null = null;
+        // Stored avatar paths must stay inside the student's private folder.
+        if (profile?.photo_url?.startsWith(`${r.user_id}/`)) {
+          const signed = await context.supabase.storage.from("avatars").createSignedUrl(profile.photo_url, 600);
+          photoUrl = signed.data?.signedUrl ?? null;
+        }
+        return { requestId: r.request_id, status: r.status, name: profile?.name || "UT student", photoUrl,
+          studentType: profile?.student_type ?? null, carStatus: profile?.car_status ?? null,
+          spoken: languages.data?.filter((l) => l.user_id === r.user_id && l.type === "speaks").map((l) => l.language) ?? [],
+          practice: languages.data?.filter((l) => l.user_id === r.user_id && l.type === "wants_to_practice").map((l) => l.language) ?? [],
+          interests: interests.data?.filter((i) => i.user_id === r.user_id).flatMap((i) => i.interests ? [i.interests.name] : []) ?? [],
+        };
+      })).then((rows) => requests.push(...rows));
     }
 
     return {
@@ -80,7 +124,9 @@ export const getPlanDetails = createServerFn({ method: "GET" })
       description: plan.description,
       link: plan.accommodation_link,
       status: plan.status,
-      isOrganizer: canManagePlan(plan.user_id, context.userId),
+      isOrganizer,
+      myRequestStatus: visibleRequests.find((r) => r.user_id === context.userId)?.status ?? null,
+      requests,
       organizer: {
         name: profileResult.data?.name || "UT student",
         studentType: profileResult.data?.student_type ?? null,

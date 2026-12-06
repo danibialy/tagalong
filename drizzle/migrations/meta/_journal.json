@@ -36,6 +36,20 @@
       "when": 1796518292846,
       "tag": "0004_organizer_only_plan_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796519410039,
+      "tag": "0005_seat_request_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796519439121,
+      "tag": "0006_serialize_student_seat_requests",
+      "breakpoints": true
     }
   ]
 }

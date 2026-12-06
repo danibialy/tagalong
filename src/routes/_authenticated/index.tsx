@@ -6,7 +6,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { getHomePlans, getMyProfile, type HomePlan } from "@/lib/plans.functions";
 import { PLAN_TYPE_LABEL, formatCost, formatPlanDate, formatReturn, formatTime, seatsLeft } from "@/lib/plan-format";
 
-const homePlansQuery = queryOptions({ queryKey: ["home-plans"], queryFn: () => getHomePlans() });
+const homePlansQuery = queryOptions({ queryKey: ["home-plans"], queryFn: () => getHomePlans(), refetchInterval: 2000 });
 const myProfileQuery = queryOptions({ queryKey: ["my-profile"], queryFn: () => getMyProfile() });
 
 export const Route = createFileRoute("/_authenticated/")({

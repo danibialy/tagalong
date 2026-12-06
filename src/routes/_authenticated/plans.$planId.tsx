@@ -18,11 +18,14 @@ import {
 } from "lucide-react";
 
 import { BottomNav } from "@/components/BottomNav";
+import { Button } from "@/components/ui/button";
+import { manageSeatRequest } from "@/lib/seat-requests.functions";
+import { canLeaveRequest, canRequestSeat } from "@/lib/seat-request-rules";
 import { cancelPlan, getPlanDetails } from "@/lib/plan-details.functions";
 import { PLAN_TYPE_LABEL, formatCost, formatPlanDate, formatReturnDateTime, formatTime, seatsLeft } from "@/lib/plan-format";
 
 const planQuery = (planId: string) =>
-  queryOptions({ queryKey: ["plan", planId], queryFn: () => getPlanDetails({ data: { planId } }) });
+  queryOptions({ queryKey: ["plan", planId], queryFn: () => getPlanDetails({ data: { planId } }), refetchInterval: 2000 });
 
 export const Route = createFileRoute("/_authenticated/plans/$planId")({
   head: () => ({
@@ -62,7 +65,18 @@ function PlanPage() {
   const queryClient = useQueryClient();
   const cancel = useServerFn(cancelPlan);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [comingSoon, setComingSoon] = useState(false);
+  const manageRequest = useServerFn(manageSeatRequest);
+  const seatMutation = useMutation({
+    mutationFn: manageRequest,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["plan", planId] }),
+        queryClient.invalidateQueries({ queryKey: ["home-plans"] }),
+      ]);
+    },
+  });
+  const canRequest = canRequestSeat(plan.isOrganizer, plan.status, plan.date, plan.departureTime, plan.myRequestStatus);
+  const canLeave = canLeaveRequest(plan.myRequestStatus);
   const left = seatsLeft(plan.capacity, plan.seatsTaken);
 
   const cancelMutation = useMutation({
@@ -88,6 +102,14 @@ function PlanPage() {
       </header>
 
       <main className="mx-auto max-w-md px-6 pt-6">
+        {!plan.isOrganizer && plan.myRequestStatus && (
+          <div aria-live="polite" className="mb-5 rounded-2xl bg-highlight p-5 text-highlight-foreground">
+            <p className="flex items-center gap-2 text-xl font-bold"><Clock className="size-6 shrink-0" aria-hidden="true" />
+              {plan.myRequestStatus === "pending" ? "Request sent" : `Request ${plan.myRequestStatus}`}
+            </p>
+            <p className="mt-2 text-base">{plan.myRequestStatus === "pending" ? "Pending – the organizer will review your request" : plan.myRequestStatus === "accepted" ? "Accepted – you're on the plan" : plan.myRequestStatus === "declined" ? "Declined – the organizer declined your request" : "Cancelled – you left this plan"}</p>
+          </div>
+        )}
         {plan.status === "cancelled" && (
           <p className="mb-4 rounded-2xl border border-border bg-card p-4 text-base font-semibold text-primary">This plan is cancelled.</p>
         )}
@@ -207,20 +229,42 @@ function PlanPage() {
 
             <section className="mt-7" aria-labelledby="requests-title">
               <h2 id="requests-title" className="text-2xl font-bold text-primary">Seat requests</h2>
-              <p className="mt-3 rounded-2xl border border-border bg-card p-5 text-lg text-muted-foreground">No requests yet</p>
+              <p className="mt-1 text-base text-muted-foreground">{plan.requests.filter((r) => r.status === "pending").length} pending · {plan.seatsTaken} accepted · {left} of {plan.capacity} seats left</p>
+              {plan.requests.length === 0 ? <p className="mt-3 rounded-2xl border border-border bg-card p-5 text-lg text-muted-foreground">No requests yet</p> : (
+                <ul className="mt-4 space-y-4">
+                  {plan.requests.map((request) => (
+                    <li key={request.requestId} className="rounded-2xl border border-border bg-card p-5" aria-label={`Seat request from ${request.name}`}>
+                      <div className="flex items-center gap-3">
+                        {request.photoUrl ? <img src={request.photoUrl} alt={request.name} className="size-14 shrink-0 rounded-full object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground">{request.name.charAt(0).toUpperCase()}</span>}
+                        <div className="min-w-0 flex-1">
+                          <h3 className="break-words text-xl font-bold">{request.name}</h3>
+                          <p className="text-base text-muted-foreground">{request.studentType ? `${request.studentType === "local" ? "Local" : "International"} student · ` : ""}{request.carStatus === "own_car" ? "Own car" : request.carStatus === "can_rent" ? "Can rent a car" : request.carStatus === "no_car" ? "No car" : "Car status not added"}</p>
+                        </div>
+                        {request.status !== "pending" && <span className="rounded-full bg-highlight px-3 py-1 text-base font-semibold capitalize text-highlight-foreground">{request.status}</span>}
+                      </div>
+                      <p className="mt-4 text-base">Speaks {request.spoken.join(", ") || "not added"} · Wants to practise {request.practice.join(", ") || "not added"}</p>
+                      <p className="mt-3 text-base text-muted-foreground">Interests: {request.interests.join(", ") || "not added"}</p>
+                      {request.status === "pending" && plan.status !== "cancelled" && (
+                        <div className="mt-4 grid grid-cols-2 gap-3">
+                          <Button variant="outline" disabled={seatMutation.isPending} onClick={() => seatMutation.mutate({ data: { planId, requestId: request.requestId, action: "decline" } })} className="h-14 rounded-2xl border-2 border-cta bg-card text-lg font-semibold text-cta">Decline</Button>
+                          <Button disabled={seatMutation.isPending || left === 0} onClick={() => seatMutation.mutate({ data: { planId, requestId: request.requestId, action: "accept" } })} className="h-14 rounded-2xl bg-cta text-lg font-semibold text-cta-foreground hover:bg-cta/90 disabled:bg-disabled disabled:text-disabled-foreground">Accept</Button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {seatMutation.isError && <p role="alert" className="mt-3 flex items-center gap-2 text-base text-destructive"><AlertTriangle className="size-5 shrink-0" aria-hidden="true" />{seatMutation.error.message}</p>}
             </section>
           </>
         ) : (
           <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-border bg-background px-6 py-3">
             <div className="mx-auto max-w-md">
-              <button
-                type="button"
-                disabled={plan.status === "cancelled"}
-                onClick={() => setComingSoon(true)}
-                className="min-h-14 w-full rounded-2xl bg-cta text-xl font-semibold text-cta-foreground disabled:bg-disabled disabled:text-disabled-foreground"
-              >
-                {plan.status === "cancelled" ? "Plan cancelled" : comingSoon ? "Coming soon" : "Request to join"}
-              </button>
+              {canRequest && <Button disabled={seatMutation.isPending} onClick={() => seatMutation.mutate({ data: { planId, action: "request" } })} className="h-14 w-full rounded-2xl bg-cta text-xl font-semibold text-cta-foreground hover:bg-cta/90 disabled:bg-disabled disabled:text-disabled-foreground">{seatMutation.isPending ? "Sending…" : "Request to join"}</Button>}
+              {plan.myRequestStatus === "pending" && <Button disabled variant="outline" className="h-14 w-full rounded-2xl border-2 border-cta text-xl font-semibold text-cta disabled:opacity-100">Request sent</Button>}
+              {canLeave && <Button variant="outline" disabled={seatMutation.isPending} onClick={() => seatMutation.mutate({ data: { planId, action: "leave" } })} className="mt-2 h-12 w-full rounded-2xl border-2 border-cta text-lg font-semibold text-cta">Leave plan</Button>}
+              {!canRequest && !canLeave && <p className="text-center text-lg font-semibold text-primary">{plan.status === "cancelled" ? "Plan cancelled" : plan.status === "full" ? "Plan full" : "This plan is no longer available"}</p>}
+              {seatMutation.isError && <p role="alert" className="mt-2 flex items-center gap-2 text-base text-destructive"><AlertTriangle className="size-5 shrink-0" aria-hidden="true" />{seatMutation.error.message}</p>}
               <p aria-live="polite" className="mt-2 text-center text-base text-muted-foreground">
                 $5 deposit + $1 service fee, charged only if you're accepted
               </p>
