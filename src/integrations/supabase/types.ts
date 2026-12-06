@@ -171,6 +171,7 @@ export type Database = {
           destination: string
           estimated_return: string | null
           language_exchange: boolean
+          language_exchange_pair: string | null
           meeting_point: string
           plan_id: string
           plan_type: Database["public"]["Enums"]["plan_type"]
@@ -192,6 +193,7 @@ export type Database = {
           destination: string
           estimated_return?: string | null
           language_exchange?: boolean
+          language_exchange_pair?: string | null
           meeting_point: string
           plan_id?: string
           plan_type: Database["public"]["Enums"]["plan_type"]
@@ -212,6 +214,7 @@ export type Database = {
           destination?: string
           estimated_return?: string | null
           language_exchange?: boolean
+          language_exchange_pair?: string | null
           meeting_point?: string
           plan_id?: string
           plan_type?: Database["public"]["Enums"]["plan_type"]

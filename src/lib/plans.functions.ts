@@ -12,7 +12,7 @@ export type HomePlan = {
   seatsTaken: number;
   costPerPerson: number;
   meetingPoint: string;
-  languageExchange: { speaks: string; practices: string } | null;
+  languageExchange: string | null;
   organizer: { name: string; studentType: string | null };
 };
 
@@ -39,10 +39,9 @@ export const getHomePlans = createServerFn({ method: "GET" }).handler(async (): 
   const planIds = plans.map((p) => p.plan_id);
   const organizerIds = [...new Set(plans.map((p) => p.user_id))];
 
-  const [requests, profiles, languages] = await Promise.all([
+  const [requests, profiles] = await Promise.all([
     supabaseAdmin.from("seat_requests").select("plan_id").in("plan_id", planIds).eq("status", "accepted"),
     supabaseAdmin.from("profiles").select("user_id, name, student_type").in("user_id", organizerIds),
-    supabaseAdmin.from("user_languages").select("user_id, language, type, level").in("user_id", organizerIds),
   ]);
 
   const taken = new Map<string, number>();
@@ -50,9 +49,6 @@ export const getHomePlans = createServerFn({ method: "GET" }).handler(async (): 
 
   return plans.map((p) => {
     const prof = profiles.data?.find((x) => x.user_id === p.user_id);
-    const langs = (languages.data ?? []).filter((l) => l.user_id === p.user_id);
-    const speaks = langs.find((l) => l.type === "speaks" && l.level === "native") ?? langs.find((l) => l.type === "speaks");
-    const practices = langs.find((l) => l.type === "wants_to_practice");
     return {
       planId: p.plan_id,
       title: p.title,
@@ -65,8 +61,7 @@ export const getHomePlans = createServerFn({ method: "GET" }).handler(async (): 
       seatsTaken: taken.get(p.plan_id) ?? 0,
       costPerPerson: Number(p.cost_per_person),
       meetingPoint: p.meeting_point,
-      languageExchange:
-        p.language_exchange && speaks && practices ? { speaks: speaks.language, practices: practices.language } : null,
+      languageExchange: p.language_exchange_pair?.trim() || null,
       organizer: { name: prof?.name || "UT student", studentType: prof?.student_type ?? null },
     };
   });

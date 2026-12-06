@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { Calendar, Clock, MapPin, Search } from "lucide-react";
+import { Calendar, ChevronDown, Clock, MapPin, Search } from "lucide-react";
 
 import { BottomNav } from "@/components/BottomNav";
 import { getHomePlans, type HomePlan } from "@/lib/plans.functions";
@@ -27,17 +27,17 @@ export const Route = createFileRoute("/")({
   notFoundComponent: () => <p className="p-6">Page not found.</p>,
 });
 
-const chips = ["All", "Errand", "Day trip", "Overnight trip"];
+const chips = ["All", "Errand", "Day trip", "Overnight"];
 
 function Home() {
   const { data: plans } = useSuspenseQuery(homePlansQuery);
 
   return (
     <div className="min-h-screen bg-background pb-48">
-      <header className="bg-primary px-6 pb-8 pt-14 text-primary-foreground">
+      <header className="bg-primary px-6 pb-5 pt-8 text-primary-foreground">
         <div className="mx-auto max-w-md">
-          <p className="text-lg">Hi there,</p>
-          <h1 className="mt-1 text-4xl font-extrabold tracking-tight">Where to next?</h1>
+          <p className="text-base">Hi there,</p>
+          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">Where to next?</h1>
         </div>
       </header>
 
@@ -52,7 +52,7 @@ function Home() {
           />
         </label>
 
-        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Plan type">
+        <div className="mt-4 flex gap-1.5 overflow-x-auto" role="group" aria-label="Plan type">
           {chips.map((c, i) => (
             <button
               key={c}
@@ -60,11 +60,25 @@ function Home() {
               aria-pressed={i === 0}
               className={
                 i === 0
-                  ? "min-h-11 rounded-full bg-highlight px-5 text-base font-semibold text-highlight-foreground"
-                  : "min-h-11 rounded-full border border-border bg-card px-5 text-base text-foreground"
+                  ? "min-h-11 shrink-0 rounded-full bg-highlight px-3 text-base font-semibold text-highlight-foreground"
+                  : "min-h-11 shrink-0 rounded-full border border-border bg-card px-3 text-base text-foreground"
               }
             >
               {c}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 flex gap-2">
+          {["Any date", "Max price"].map((label) => (
+            <button
+              key={label}
+              type="button"
+              aria-haspopup="listbox"
+              className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-base text-foreground"
+            >
+              {label}
+              <ChevronDown className="size-5" aria-hidden="true" />
             </button>
           ))}
         </div>
@@ -104,8 +118,8 @@ function Home() {
 function PlanCard({ plan }: { plan: HomePlan }) {
   const left = seatsLeft(plan.capacity, plan.seatsTaken);
   return (
-    <article className="rounded-3xl border border-border bg-card p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <article className="rounded-3xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between gap-2">
         <span className="rounded-full bg-secondary px-3 py-1 text-base font-semibold text-primary">
           {PLAN_TYPE_LABEL[plan.planType] ?? plan.planType}
         </span>
@@ -114,33 +128,28 @@ function PlanCard({ plan }: { plan: HomePlan }) {
         </span>
       </div>
 
-      <h3 className="mt-4 text-2xl font-bold text-primary">{plan.destination}</h3>
-      <p className="mt-1 flex items-center gap-3 text-lg text-foreground">
-        <Calendar className="size-5 shrink-0 text-highlight" aria-hidden="true" />
-        {formatPlanDate(plan.date)}
-      </p>
-      {plan.title !== plan.destination && <p className="mt-1 text-base text-muted-foreground">{plan.title}</p>}
+      <h3 className="mt-4 text-2xl font-bold text-foreground">{plan.destination}</h3>
 
-      <ul className="mt-3 space-y-2 text-base text-foreground">
+      <ul className="mt-3 space-y-2 text-lg text-muted-foreground">
         <li className="flex items-center gap-3">
-          <Clock className="size-5 shrink-0 text-highlight" aria-hidden="true" />
-          Departs {formatTime(plan.departureTime)}
+          <Calendar className="size-5 shrink-0" aria-hidden="true" />
+          {formatPlanDate(plan.date)} · Departs {formatTime(plan.departureTime)}
+        </li>
+        <li className="flex items-center gap-3">
+          <MapPin className="size-5 shrink-0" aria-hidden="true" />
+          Meet at {plan.meetingPoint}
         </li>
         {plan.estimatedReturn && (
           <li className="flex items-center gap-3">
-            <Clock className="size-5 shrink-0 text-highlight" aria-hidden="true" />
-            Back ~{formatReturn(plan.estimatedReturn, plan.date)}
+            <Clock className="size-5 shrink-0" aria-hidden="true" />
+            Back {formatReturn(plan.estimatedReturn, plan.date)}
           </li>
         )}
-        <li className="flex items-center gap-3">
-          <MapPin className="size-5 shrink-0 text-highlight" aria-hidden="true" />
-          Meet at {plan.meetingPoint}
-        </li>
       </ul>
 
       {plan.languageExchange && (
         <p className="mt-4 inline-block rounded-full border-2 border-highlight-foreground px-3 py-1 text-base font-semibold text-highlight-foreground">
-          Language exchange: {plan.languageExchange.speaks} ↔ {plan.languageExchange.practices}
+          Language exchange: {plan.languageExchange}
         </p>
       )}
 
@@ -157,8 +166,8 @@ function PlanCard({ plan }: { plan: HomePlan }) {
           </div>
         </div>
         <p className="text-right">
-          <span className="text-2xl font-bold text-highlight-foreground">~{formatCost(plan.costPerPerson)}</span>
-          <span className="block text-base text-muted-foreground">/ person (est.)</span>
+          <span className="block text-3xl font-bold text-highlight-foreground">~{formatCost(plan.costPerPerson)}</span>
+          <span className="block text-base text-muted-foreground">per person (est.)</span>
         </p>
       </div>
     </article>

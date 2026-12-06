@@ -23,12 +23,12 @@ export function formatTime(time: string): string {
 
 const TZ = "America/New_York";
 
-/** Return time: just the time when it's the same day as departure, otherwise day + time. */
+/** Return: "~6:00 PM" when back the same day, otherwise the return day ("Sun 16 Nov"). */
 export function formatReturn(estimatedReturn: string, planDate: string): string {
   const d = new Date(estimatedReturn);
   const localDate = d.toLocaleDateString("en-CA", { timeZone: TZ });
   const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
-  return localDate === planDate ? time : `${formatPlanDate(localDate)}, ${time}`;
+  return localDate === planDate ? `~${time}` : formatPlanDate(localDate);
 }
 
 export function seatsLeft(capacity: number, taken: number): number {
