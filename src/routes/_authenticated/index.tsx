@@ -3,12 +3,13 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Calendar, ChevronDown, Clock, MapPin, Search } from "lucide-react";
 
 import { BottomNav } from "@/components/BottomNav";
-import { getHomePlans, type HomePlan } from "@/lib/plans.functions";
+import { getHomePlans, getMyProfile, type HomePlan } from "@/lib/plans.functions";
 import { PLAN_TYPE_LABEL, formatCost, formatPlanDate, formatReturn, formatTime, seatsLeft } from "@/lib/plan-format";
 
 const homePlansQuery = queryOptions({ queryKey: ["home-plans"], queryFn: () => getHomePlans() });
+const myProfileQuery = queryOptions({ queryKey: ["my-profile"], queryFn: () => getMyProfile() });
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: "Tagalong — Where to next?" },
@@ -19,7 +20,11 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(homePlansQuery),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(homePlansQuery),
+      context.queryClient.ensureQueryData(myProfileQuery),
+    ]),
   component: Home,
   errorComponent: () => (
     <p role="alert" className="p-6 text-destructive">We couldn't load plans. Please try again.</p>
@@ -31,12 +36,14 @@ const chips = ["All", "Errand", "Day trip", "Overnight"];
 
 function Home() {
   const { data: plans } = useSuspenseQuery(homePlansQuery);
+  const { data: me } = useSuspenseQuery(myProfileQuery);
+  const firstName = me.name.trim().split(/\s+/)[0] ?? "";
 
   return (
     <div className="min-h-screen bg-background pb-48">
       <header className="bg-primary px-6 pb-5 pt-8 text-primary-foreground">
         <div className="mx-auto max-w-md">
-          <p className="text-base">Hi there,</p>
+          <p className="text-base">{firstName ? `Hi, ${firstName}` : "Hi there"}</p>
           <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">Where to next?</h1>
         </div>
       </header>
@@ -110,7 +117,7 @@ function Home() {
         </button>
       </div>
 
-      <BottomNav />
+      <BottomNav active="Home" />
     </div>
   );
 }

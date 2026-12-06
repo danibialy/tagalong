@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type HomePlan = {
   planId: string;
@@ -16,13 +17,33 @@ export type HomePlan = {
   organizer: { name: string; studentType: string | null };
 };
 
-// Temporary: sign-in isn't built yet, so this reads open plans with the server client and
-// returns only card fields (no emails or ids of people). Move behind sign-in once auth exists.
-export const getHomePlans = createServerFn({ method: "GET" }).handler(async (): Promise<HomePlan[]> => {
+export type MyProfile = { name: string; email: string };
+
+export const getMyProfile = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<MyProfile> => {
+    const { data, error } = await context.supabase
+      .from("profiles")
+      .select("name, email")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) {
+      console.error(error);
+      throw new Error("Could not load your profile");
+    }
+    return { name: data?.name ?? "", email: data?.email ?? "" };
+  });
+
+// Signed-in only: plans and profiles are read as the student (RLS). Accepted-seat counts use the
+// server client because seat requests are private to requester/organizer; only counts are returned.
+export const getHomePlans = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<HomePlan[]> => {
+  const supabase = context.supabase;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const today = new Date().toISOString().slice(0, 10);
 
-  const { data: plans, error } = await supabaseAdmin
+  const { data: plans, error } = await supabase
     .from("plans")
     .select("*")
     .in("status", ["open", "full"])
@@ -41,7 +62,7 @@ export const getHomePlans = createServerFn({ method: "GET" }).handler(async (): 
 
   const [requests, profiles] = await Promise.all([
     supabaseAdmin.from("seat_requests").select("plan_id").in("plan_id", planIds).eq("status", "accepted"),
-    supabaseAdmin.from("profiles").select("user_id, name, student_type").in("user_id", organizerIds),
+    supabase.from("profiles").select("user_id, name, student_type").in("user_id", organizerIds),
   ]);
 
   const taken = new Map<string, number>();
