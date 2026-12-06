@@ -36,5 +36,5 @@ use the editor.
 - UT email domain check lives in public.handle_new_user trigger — why: enforced server-side regardless of client.
 - Profile photos: private `avatars` bucket, path `<user_id>/...`, shown via signed URLs — why: workspace blocks public buckets.
 - Home plan list is read by `getHomePlans` (server client, card fields only) until sign-in exists; then switch to the signed-in user's client — why: plans RLS is authenticated-only and no auth UI exists yet.
-- plans.language_exchange_pair (text, e.g. "Spanish ↔ English") is the plan's language exchange; the boolean language_exchange is deprecated — why: column type change was blocked as breaking, so it was done additively.
+- plans.language_exchange is text holding the plan's language pair (e.g. "Spanish ↔ English"), null = none — why: matches the ERD; pair is chosen per plan, not from profiles.
 - Brand colors are tokens in src/styles.css: primary=maroon, cta=navy (one main button per screen), highlight=blue with navy text, destructive=error only — why: user's design rules.

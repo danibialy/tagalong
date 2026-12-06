@@ -61,7 +61,7 @@ export const getHomePlans = createServerFn({ method: "GET" }).handler(async (): 
       seatsTaken: taken.get(p.plan_id) ?? 0,
       costPerPerson: Number(p.cost_per_person),
       meetingPoint: p.meeting_point,
-      languageExchange: p.language_exchange_pair?.trim() || null,
+      languageExchange: p.language_exchange?.trim() || null,
       organizer: { name: prof?.name || "UT student", studentType: prof?.student_type ?? null },
     };
   });
