@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { BottomNav } from "@/components/BottomNav";
+import { SaveHeart } from "@/components/SaveHeart";
 import { Button } from "@/components/ui/button";
 import { manageSeatRequest } from "@/lib/seat-requests.functions";
 import { canAccessChat } from "@/lib/chat-rules";
@@ -114,6 +115,11 @@ function PlanPage() {
             <span className={`ml-auto rounded-full px-3 py-1 text-base font-semibold ${plan.status === "cancelled" ? "bg-primary-foreground text-primary" : "bg-highlight text-highlight-foreground"}`}>
               {plan.status === "open" ? "Open" : plan.status === "full" ? "Full" : "Cancelled"}
             </span>
+          )}
+          {!plan.isOrganizer && (
+            <div className={plan.status === "open" || plan.status === "full" || plan.status === "cancelled" ? "" : "ml-auto"}>
+              <SaveHeart planId={plan.planId} destination={plan.destination} outlineClass="text-primary-foreground" />
+            </div>
           )}
         </div>
       </header>

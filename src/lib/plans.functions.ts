@@ -20,6 +20,7 @@ export type HomePlan = {
   status: string;
   createdAt: string;
   matchesInterests: boolean;
+  isMine: boolean;
   organizer: { name: string; studentType: string | null };
 };
 
@@ -101,6 +102,7 @@ export const getHomePlans = createServerFn({ method: "GET" })
         practise,
         interestNames,
       ),
+      isMine: p.user_id === context.userId,
       organizer: { name: prof?.name || "UT student", studentType: prof?.student_type ?? null },
     };
   });

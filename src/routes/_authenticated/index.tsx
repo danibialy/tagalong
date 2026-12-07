@@ -5,6 +5,7 @@ import { ArrowUpDown, Calendar, ChevronDown, Clock, MapPin, Search, Sparkles } f
 import { useState } from "react";
 
 import { BottomNav } from "@/components/BottomNav";
+import { SaveHeart } from "@/components/SaveHeart";
 import { getHomePlans, getMyProfile, type HomePlan } from "@/lib/plans.functions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -187,8 +188,13 @@ function Home() {
         ) : (
           <ul className="mt-4 space-y-4">
             {visible.map((p) => (
-              <li key={p.planId}>
+              <li key={p.planId} className="relative">
                 <PlanCard plan={p} />
+                {!p.isMine && (
+                  <div className="absolute right-2 top-3">
+                    <SaveHeart planId={p.planId} destination={p.destination} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -219,7 +225,7 @@ function PlanCard({ plan }: { plan: HomePlan }) {
       className="block rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
     >
     <article className="rounded-3xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between gap-2">
+      <div className={`flex items-center justify-between gap-2 ${plan.isMine ? "" : "pr-11"}`}>
         <span className="rounded-full bg-secondary px-3 py-1 text-base font-semibold text-primary">
           {PLAN_TYPE_LABEL[plan.planType] ?? plan.planType}
         </span>

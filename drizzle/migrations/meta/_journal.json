@@ -71,6 +71,13 @@
       "when": 1796664052572,
       "tag": "0009_scope_user_languages_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796667402360,
+      "tag": "0010_saved_plans_not_own",
+      "breakpoints": true
     }
   ]
 }

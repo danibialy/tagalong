@@ -67,7 +67,7 @@ function MyPlans() {
 
         <div role="tabpanel" className="mt-6">
           {tab === "saved" ? (
-            <Empty text="Coming soon" />
+            <PlanGroups items={data.saved} today={today} showRequest={false} saved empty="No saved plans yet. Tap the heart on a plan to save it." />
           ) : (
             <PlanGroups
               items={tab === "organizing" ? data.organizing : data.joined}
@@ -87,21 +87,21 @@ function Empty({ text }: { text: string }) {
   return <p className="rounded-2xl border border-border bg-card p-6 text-center text-lg">{text}</p>;
 }
 
-function PlanGroups({ items, today, showRequest, empty }: { items: MyPlanItem[]; today: string; showRequest: boolean; empty: string }) {
+function PlanGroups({ items, today, showRequest, empty, saved = false }: { items: MyPlanItem[]; today: string; showRequest: boolean; empty: string; saved?: boolean }) {
   if (items.length === 0) return <Empty text={empty} />;
   const { upcoming, past } = splitUpcomingAndPast(items, today);
   return (
     <>
       {upcoming.length > 0 && (
         <ul className="space-y-4">
-          {upcoming.map((p) => <li key={p.planId}><MyPlanCard plan={p} showRequest={showRequest} /></li>)}
+          {upcoming.map((p) => <li key={p.planId}><MyPlanCard plan={p} showRequest={showRequest} saved={saved} today={today} /></li>)}
         </ul>
       )}
       {past.length > 0 && (
         <section className={upcoming.length ? "mt-8" : ""}>
           <h2 className="text-2xl font-bold text-primary">Past</h2>
           <ul className="mt-4 space-y-4">
-            {past.map((p) => <li key={p.planId}><MyPlanCard plan={p} showRequest={showRequest} /></li>)}
+            {past.map((p) => <li key={p.planId}><MyPlanCard plan={p} showRequest={showRequest} saved={saved} today={today} /></li>)}
           </ul>
         </section>
       )}
@@ -109,9 +109,10 @@ function PlanGroups({ items, today, showRequest, empty }: { items: MyPlanItem[];
   );
 }
 
-function MyPlanCard({ plan, showRequest }: { plan: MyPlanItem; showRequest: boolean }) {
-  const cancelled = plan.status === "cancelled";
-  const label = cancelled ? "Cancelled" : showRequest && plan.requestStatus ? joinedStatusLabel(plan.requestStatus, plan.depositStatus) : plan.status === "full" ? "Full" : "Open";
+function MyPlanCard({ plan, showRequest, saved, today }: { plan: MyPlanItem; showRequest: boolean; saved: boolean; today: string }) {
+  const unavailable = saved && (plan.status === "cancelled" || plan.status === "removed" || plan.date < today);
+  const cancelled = plan.status === "cancelled" || unavailable;
+  const label = unavailable ? "No longer available" : cancelled ? "Cancelled" : showRequest && plan.requestStatus ? joinedStatusLabel(plan.requestStatus, plan.depositStatus) : plan.status === "full" ? "Full" : "Open";
   return (
     <Link
       to="/plans/$planId"
