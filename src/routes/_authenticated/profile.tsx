@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Camera, LogOut, Pencil, Plus, X } from "lucide-react";
@@ -100,6 +100,7 @@ function Profile() {
               <LogOut className="size-5" aria-hidden="true" />
               Sign out
             </button>
+            <Link to="/terms" className="mt-6 block text-center text-base font-semibold text-primary underline">Terms of Service</Link>
           </>
         )}
       </main>

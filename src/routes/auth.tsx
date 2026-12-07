@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { AlertCircle } from "lucide-react";
 
@@ -45,6 +45,29 @@ function AuthPage() {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+
+  async function handleForgot(e: FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    if (!isUtEmail(email)) {
+      setEmailError(UT_EMAIL_ERROR);
+      return;
+    }
+    setEmailError(null);
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setBusy(false);
+    if (error) {
+      setFormError("Something went wrong. Please try again.");
+      return;
+    }
+    setResetSent(true);
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -56,6 +79,10 @@ function AuthPage() {
     setEmailError(null);
     if (mode === "signup" && (!firstName.trim() || !lastName.trim())) {
       setFormError("Please enter your first and last name.");
+      return;
+    }
+    if (mode === "signup" && !agreed) {
+      setFormError("Please agree to the Terms of Service to create an account.");
       return;
     }
     if (password.length < 6) {
@@ -101,12 +128,48 @@ function AuthPage() {
         <div className="mx-auto max-w-md">
           <p className="text-base">Tagalong</p>
           <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">
-            {mode === "signin" ? "Welcome back" : "Join Tagalong"}
+            {forgot ? "Reset your password" : mode === "signin" ? "Welcome back" : "Join Tagalong"}
           </h1>
         </div>
       </header>
 
       <main className="mx-auto max-w-md px-6 pb-10">
+        {forgot ? (
+          <form onSubmit={handleForgot} noValidate className="mt-6 space-y-5">
+            {resetSent ? (
+              <p role="status" className="text-lg text-foreground">Check your UT email for a link to set a new password.</p>
+            ) : (
+              <>
+                <p className="text-base text-muted-foreground">Enter your UT email and we'll send you a link to set a new password.</p>
+                <div>
+                  <label className="block text-base font-semibold text-foreground">
+                    UT email
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      placeholder="you@spartans.ut.edu"
+                      maxLength={255}
+                      aria-invalid={emailError ? true : undefined}
+                      aria-describedby={emailError ? "email-error" : undefined}
+                      className={`${inputCls} ${emailError ? "border-destructive" : ""}`}
+                    />
+                  </label>
+                  {emailError && <FieldError id="email-error" message={emailError} />}
+                </div>
+                {formError && <p role="alert" className="text-base text-foreground">{formError}</p>}
+                <button type="submit" disabled={busy} className="min-h-14 w-full rounded-2xl bg-cta text-xl font-semibold text-cta-foreground disabled:bg-disabled disabled:text-disabled-foreground">
+                  {busy ? "Please wait…" : "Send reset link"}
+                </button>
+              </>
+            )}
+            <button type="button" onClick={() => { setForgot(false); setResetSent(false); setFormError(null); setEmailError(null); }} className="min-h-11 text-base font-semibold text-primary underline">
+              Back to sign in
+            </button>
+          </form>
+        ) : (
+        <>
         <div className="mt-6 grid grid-cols-2 gap-2" role="tablist" aria-label="Sign in or sign up">
           {(["signin", "signup"] as const).map((m) => (
             <button
@@ -173,16 +236,34 @@ function AuthPage() {
             />
           </label>
 
+          {mode === "signin" && (
+            <button type="button" onClick={() => { setForgot(true); setFormError(null); }} className="-mt-2 min-h-11 text-base font-semibold text-primary underline">
+              Forgot password?
+            </button>
+          )}
+
+          {mode === "signup" && (
+            <label className="flex items-start gap-3 text-base text-foreground">
+              <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-primary" />
+              <span>
+                I agree to the{" "}
+                <Link to="/terms" className="font-semibold text-primary underline">Terms of Service</Link>
+              </span>
+            </label>
+          )}
+
           {formError && <p role="alert" className="text-base text-foreground">{formError}</p>}
 
           <button
             type="submit"
-            disabled={busy}
+            disabled={busy || (mode === "signup" && !agreed)}
             className="min-h-14 w-full rounded-2xl bg-cta text-xl font-semibold text-cta-foreground disabled:bg-disabled disabled:text-disabled-foreground"
           >
             {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
           </button>
         </form>
+        </>
+        )}
       </main>
     </div>
   );
