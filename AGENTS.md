@@ -40,3 +40,4 @@ use the editor.
 - Brand colors are tokens in src/styles.css: primary=maroon, cta=navy (one main button per screen), highlight=blue with navy text, destructive=error only — why: user's design rules.
 - Seat actions use the authenticated manage_seat_request RPC with plan-row locking and lifecycle triggers; UI refreshes plan queries every two seconds — why: database-enforced transitions prevent overbooking and show organizer decisions without reloading.
 - Deposit checkout uses built-in Stripe embedded checkout with dynamic price_data; verified webhooks plus session reconciliation update deposits, and card data never touches Tagalong — why: seats confirm only from provider-verified payment and card data stays hosted.
+- Home search/filters/sort live in the URL (parseHomeSearch in src/lib/home-filters.ts) and filter client-side over getHomePlans; interest matches only reorder — why: shareable state, one tested rule set.

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { HOME_PLAN_STATUSES } from "./plan-rules";
+import { planMatchesInterests } from "./home-filters";
 
 export type HomePlan = {
   planId: string;
@@ -15,6 +16,10 @@ export type HomePlan = {
   costPerPerson: number;
   meetingPoint: string;
   languageExchange: string | null;
+  description: string | null;
+  status: string;
+  createdAt: string;
+  matchesInterests: boolean;
   organizer: { name: string; studentType: string | null };
 };
 
@@ -51,7 +56,7 @@ export const getHomePlans = createServerFn({ method: "GET" })
     .gte("date", today)
     .order("date", { ascending: true })
     .order("departure_time", { ascending: true })
-    .limit(50);
+    .limit(200);
   if (error) {
     console.error(error);
     throw new Error("Could not load plans");
@@ -61,10 +66,14 @@ export const getHomePlans = createServerFn({ method: "GET" })
   const planIds = plans.map((p) => p.plan_id);
   const organizerIds = [...new Set(plans.map((p) => p.user_id))];
 
-  const [requests, profiles] = await Promise.all([
+  const [requests, profiles, myLanguages, myInterests] = await Promise.all([
     supabaseAdmin.from("seat_requests").select("plan_id").in("plan_id", planIds).eq("status", "accepted"),
     supabase.from("profiles").select("user_id, name, student_type").in("user_id", organizerIds),
+    supabase.from("user_languages").select("language").eq("user_id", context.userId).eq("type", "wants_to_practice"),
+    supabase.from("user_interests").select("interests(name)").eq("user_id", context.userId),
   ]);
+  const practise = (myLanguages.data ?? []).map((l) => l.language);
+  const interestNames = (myInterests.data ?? []).flatMap((r) => (r.interests ? [r.interests.name] : []));
 
   const taken = new Map<string, number>();
   for (const r of requests.data ?? []) taken.set(r.plan_id, (taken.get(r.plan_id) ?? 0) + 1);
@@ -84,6 +93,14 @@ export const getHomePlans = createServerFn({ method: "GET" })
       costPerPerson: Number(p.cost_per_person),
       meetingPoint: p.meeting_point,
       languageExchange: p.language_exchange?.trim() || null,
+      description: p.description,
+      status: p.status,
+      createdAt: p.created_at,
+      matchesInterests: planMatchesInterests(
+        { languageExchange: p.language_exchange, description: p.description },
+        practise,
+        interestNames,
+      ),
       organizer: { name: prof?.name || "UT student", studentType: prof?.student_type ?? null },
     };
   });

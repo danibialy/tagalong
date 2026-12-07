@@ -109,6 +109,11 @@ function PlanPage() {
             <ArrowLeft className="size-7" aria-hidden="true" />
           </Link>
           <h1 className="text-2xl font-semibold">{plan.isOrganizer ? "Your plan" : "Plan details"}</h1>
+          {(plan.status === "open" || plan.status === "full" || plan.status === "cancelled") && (
+            <span className={`ml-auto rounded-full px-3 py-1 text-base font-semibold ${plan.status === "cancelled" ? "bg-primary-foreground text-primary" : "bg-highlight text-highlight-foreground"}`}>
+              {plan.status === "open" ? "Open" : plan.status === "full" ? "Full" : "Cancelled"}
+            </span>
+          )}
         </div>
       </header>
 
