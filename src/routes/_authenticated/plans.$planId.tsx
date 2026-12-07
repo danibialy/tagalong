@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { BottomNav } from "@/components/BottomNav";
+import { ExpensesSection } from "@/components/ExpensesSection";
 import { SaveHeart } from "@/components/SaveHeart";
 import { Button } from "@/components/ui/button";
 import { manageSeatRequest } from "@/lib/seat-requests.functions";
@@ -229,6 +230,8 @@ function PlanPage() {
             Open group chat
           </Link>
         )}
+
+        {(plan.isOrganizer || confirmed) && <ExpensesSection planId={plan.planId} />}
 
         {plan.isOrganizer ? (
           <>

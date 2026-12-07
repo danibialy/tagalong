@@ -78,6 +78,13 @@
       "when": 1796667402360,
       "tag": "0010_saved_plans_not_own",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796667614474,
+      "tag": "0011_expenses_confirmed_members_only",
+      "breakpoints": true
     }
   ]
 }

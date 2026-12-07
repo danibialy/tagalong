@@ -440,6 +440,10 @@ export type Database = {
         Args: { _plan_id: string; _user_id: string }
         Returns: boolean
       }
+      is_expense_member: {
+        Args: { _plan_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_plan_organizer: {
         Args: { _plan_id: string; _user_id: string }
         Returns: boolean

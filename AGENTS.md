@@ -44,3 +44,4 @@ use the editor.
 - Profile edits go through updateProfile (replaces own user_languages/user_interests rows under RLS); My Plans reads only own plans, own requests and own deposits via getMyPlans — why: no other students' contact details ever leave the server.
 
 - Installable web app is manifest-only (public/manifest.webmanifest + icons, no service worker) — why: home-screen install without stale-cache risk in previews.
+- Expense access uses public.is_expense_member (organizer or accepted request with succeeded deposit); split/settle math lives in src/lib/expense-rules.ts — why: one tested rule set, DB-enforced access.
