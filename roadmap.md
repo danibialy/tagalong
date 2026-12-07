@@ -7,6 +7,6 @@
 - [x] Seat requests: request, accept/decline, leave, live statuses and capacity safeguards
 - [ ] Sample plan "Orlando weekend" — waiting for a first user account to be its organizer
 - [ ] Make search, type filters and "Create a plan" work
-- [ ] Group chats: plan chat page, live messages, organizer/accepted-rider access and automatic plan notices
-- [ ] Chats tab: organized/accepted plans, last message and newest activity first
+- [x] Group chats: plan chat page, live messages, organizer/accepted-rider access and automatic plan notices
+- [x] Chats tab: organized/accepted plans, last message and newest activity first
 - [ ] My Plans, Profile, Expenses (one at a time, in user's style)
