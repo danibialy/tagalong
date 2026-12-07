@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { RouteErrorState } from "@/components/RouteErrorState";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/_authenticated/plans/$planId")({
   }),
   loader: ({ context, params }) => context.queryClient.ensureQueryData(planQuery(params.planId)),
   component: PlanPage,
-  errorComponent: () => <p role="alert" className="p-6 text-destructive">We couldn't load this plan. Please try again.</p>,
+  errorComponent: RouteErrorState,
   notFoundComponent: () => (
     <main className="mx-auto max-w-md p-6">
       <h1 className="text-2xl font-bold text-primary">Plan not found</h1>

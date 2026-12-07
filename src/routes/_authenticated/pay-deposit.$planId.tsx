@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { RouteErrorState } from "@/components/RouteErrorState";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Calendar, MapPin } from "lucide-react";
 
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/pay-deposit/$planId")({
     }
   },
   component: PayDepositPage,
-  errorComponent: () => <p role="alert" className="p-6 text-destructive">We couldn't open checkout. Please go back and try again.</p>,
+  errorComponent: RouteErrorState,
 });
 
 function PayDepositPage() {

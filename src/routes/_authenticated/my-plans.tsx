@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { RouteErrorState } from "@/components/RouteErrorState";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Calendar, MapPin } from "lucide-react";
 
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/my-plans")({
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(myPlansQuery),
   component: MyPlans,
-  errorComponent: () => <p role="alert" className="p-6 text-destructive">We couldn't load your plans. Please try again.</p>,
+  errorComponent: RouteErrorState,
   notFoundComponent: () => <p className="p-6">Page not found.</p>,
 });
 

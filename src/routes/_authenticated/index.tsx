@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { RouteErrorState } from "@/components/RouteErrorState";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowUpDown, Calendar, ChevronDown, Clock, MapPin, Search, Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -35,9 +36,7 @@ export const Route = createFileRoute("/_authenticated/")({
       context.queryClient.ensureQueryData(myProfileQuery),
     ]),
   component: Home,
-  errorComponent: () => (
-    <p role="alert" className="p-6 text-destructive">We couldn't load plans. Please try again.</p>
-  ),
+  errorComponent: RouteErrorState,
   notFoundComponent: () => <p className="p-6">Page not found.</p>,
 });
 

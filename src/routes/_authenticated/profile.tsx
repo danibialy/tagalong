@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { RouteErrorState } from "@/components/RouteErrorState";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Camera, LogOut, Pencil, Plus, X } from "lucide-react";
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(fullProfileQuery),
   component: Profile,
-  errorComponent: () => <p role="alert" className="p-6 text-destructive">We couldn't load your profile.</p>,
+  errorComponent: RouteErrorState,
   notFoundComponent: () => <p className="p-6">Page not found.</p>,
 });
 

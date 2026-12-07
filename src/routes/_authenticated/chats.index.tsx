@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { RouteErrorState } from "@/components/RouteErrorState";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronRight, MessageSquare } from "lucide-react";
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/chats/")({
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(chatsQuery),
   component: ChatsPage,
-  errorComponent: () => <p role="alert" className="p-6 text-destructive">We couldn't load your chats. Please try again.</p>,
+  errorComponent: RouteErrorState,
 });
 
 function ChatsPage() {
