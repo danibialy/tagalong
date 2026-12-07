@@ -6,7 +6,7 @@ type Tab = "Home" | "My Plans" | "Chats" | "Profile";
 const tabs = [
   { label: "Home", icon: Home, to: "/" },
   { label: "My Plans", icon: List, to: null },
-  { label: "Chats", icon: MessageSquare, to: null },
+  { label: "Chats", icon: MessageSquare, to: "/chats" },
   { label: "Profile", icon: User, to: "/profile" },
 ] as const;
 

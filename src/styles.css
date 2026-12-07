@@ -61,6 +61,7 @@
   --color-cta-foreground: var(--cta-foreground);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
+  --color-chat-bubble: var(--chat-bubble);
   --color-disabled: var(--disabled);
   --color-disabled-foreground: var(--disabled-foreground);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -104,6 +105,7 @@
   --cta-foreground: oklch(1 0 0);
   --highlight: oklch(0.665 0.075 236.8);
   --highlight-foreground: oklch(0.294 0.066 238.5);
+  --chat-bubble: oklch(0.93 0.006 60);
   --disabled: oklch(0.767 0.010 62.5);
   --disabled-foreground: oklch(0.223 0.010 53.0);
   --chart-1: oklch(0.646 0.222 41.116);
@@ -142,6 +144,7 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.551 0.027 264.364);
+  --chat-bubble: oklch(0.279 0.041 260.031);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);

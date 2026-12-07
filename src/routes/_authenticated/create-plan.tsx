@@ -126,6 +126,8 @@ function PlanForm({ initial }: { initial: PlanDetails | null }) {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["home-plans"] }),
         qc.invalidateQueries({ queryKey: ["plan", planId] }),
+        qc.invalidateQueries({ queryKey: ["chat", planId] }),
+        qc.invalidateQueries({ queryKey: ["chats"] }),
       ]);
       navigate({ to: "/plans/$planId", params: { planId } });
     },

@@ -14,6 +14,8 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedCreatePlanRouteImport } from './routes/_authenticated/create-plan'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedChatsIndexRouteImport } from './routes/_authenticated/chats.index'
+import { Route as AuthenticatedChatsPlanIdRouteImport } from './routes/_authenticated/chats.$planId'
 import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenticated/plans.$planId'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -40,6 +42,17 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedChatsIndexRoute = AuthenticatedChatsIndexRouteImport.update({
+  id: '/chats/',
+  path: '/chats/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedChatsPlanIdRoute =
+  AuthenticatedChatsPlanIdRouteImport.update({
+    id: '/chats/$planId',
+    path: '/chats/$planId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPlansPlanIdRoute =
   AuthenticatedPlansPlanIdRouteImport.update({
     id: '/plans/$planId',
@@ -52,14 +65,18 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/create-plan': typeof AuthenticatedCreatePlanRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/chats/$planId': typeof AuthenticatedChatsPlanIdRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
+  '/chats/': typeof AuthenticatedChatsIndexRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/create-plan': typeof AuthenticatedCreatePlanRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/': typeof AuthenticatedIndexRoute
+  '/chats/$planId': typeof AuthenticatedChatsPlanIdRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
+  '/chats': typeof AuthenticatedChatsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -68,13 +85,29 @@ export interface FileRoutesById {
   '/_authenticated/create-plan': typeof AuthenticatedCreatePlanRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/chats/$planId': typeof AuthenticatedChatsPlanIdRoute
   '/_authenticated/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
+  '/_authenticated/chats/': typeof AuthenticatedChatsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/create-plan' | '/profile' | '/plans/$planId'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/create-plan'
+    | '/profile'
+    | '/chats/$planId'
+    | '/plans/$planId'
+    | '/chats/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/auth' | '/create-plan' | '/profile' | '/' | '/plans/$planId'
+  to:
+    | '/auth'
+    | '/create-plan'
+    | '/profile'
+    | '/'
+    | '/chats/$planId'
+    | '/plans/$planId'
+    | '/chats'
   id:
     | '__root__'
     | '/_authenticated'
@@ -82,7 +115,9 @@ export interface FileRouteTypes {
     | '/_authenticated/create-plan'
     | '/_authenticated/profile'
     | '/_authenticated/'
+    | '/_authenticated/chats/$planId'
     | '/_authenticated/plans/$planId'
+    | '/_authenticated/chats/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -127,6 +162,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/chats/': {
+      id: '/_authenticated/chats/'
+      path: '/chats'
+      fullPath: '/chats/'
+      preLoaderRoute: typeof AuthenticatedChatsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/chats/$planId': {
+      id: '/_authenticated/chats/$planId'
+      path: '/chats/$planId'
+      fullPath: '/chats/$planId'
+      preLoaderRoute: typeof AuthenticatedChatsPlanIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/plans/$planId': {
       id: '/_authenticated/plans/$planId'
       path: '/plans/$planId'
@@ -141,14 +190,18 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCreatePlanRoute: typeof AuthenticatedCreatePlanRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedChatsPlanIdRoute: typeof AuthenticatedChatsPlanIdRoute
   AuthenticatedPlansPlanIdRoute: typeof AuthenticatedPlansPlanIdRoute
+  AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCreatePlanRoute: AuthenticatedCreatePlanRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedChatsPlanIdRoute: AuthenticatedChatsPlanIdRoute,
   AuthenticatedPlansPlanIdRoute: AuthenticatedPlansPlanIdRoute,
+  AuthenticatedChatsIndexRoute: AuthenticatedChatsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

@@ -12,6 +12,7 @@ import {
   FileText,
   Languages,
   MapPin,
+  MessageSquare,
   Pencil,
   Trash2,
   UserRound,
@@ -20,6 +21,7 @@ import {
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
 import { manageSeatRequest } from "@/lib/seat-requests.functions";
+import { canAccessChat } from "@/lib/chat-rules";
 import { canLeaveRequest, canRequestSeat } from "@/lib/seat-request-rules";
 import { cancelPlan, getPlanDetails } from "@/lib/plan-details.functions";
 import { PLAN_TYPE_LABEL, formatCost, formatPlanDate, formatReturnDateTime, formatTime, seatsLeft } from "@/lib/plan-format";
@@ -77,6 +79,7 @@ function PlanPage() {
   });
   const canRequest = canRequestSeat(plan.isOrganizer, plan.status, plan.date, plan.departureTime, plan.myRequestStatus);
   const canLeave = canLeaveRequest(plan.myRequestStatus);
+  const canChat = canAccessChat(plan.isOrganizer, plan.myRequestStatus);
   const left = seatsLeft(plan.capacity, plan.seatsTaken);
 
   const cancelMutation = useMutation({
@@ -184,6 +187,17 @@ function PlanPage() {
             <UserRound className="ml-auto size-6 shrink-0 text-muted-foreground" aria-hidden="true" />
           </div>
         </section>
+
+        {canChat && (
+          <Link
+            to="/chats/$planId"
+            params={{ planId: plan.planId }}
+            className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-cta text-xl font-semibold text-cta"
+          >
+            <MessageSquare className="size-5" aria-hidden="true" />
+            Open group chat
+          </Link>
+        )}
 
         {plan.isOrganizer ? (
           <>
