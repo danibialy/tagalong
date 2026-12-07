@@ -64,6 +64,13 @@
       "when": 1796662158356,
       "tag": "0008_announce_confirmed_deposits_in_plan_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796664052572,
+      "tag": "0009_scope_user_languages_reads",
+      "breakpoints": true
     }
   ]
 }
