@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedCreatePlanRouteImport } from './routes/_authenticated/create-plan'
+import { Route as AuthenticatedMyPlansRouteImport } from './routes/_authenticated/my-plans'
 import { Route as AuthenticatedPaymentConfirmationRouteImport } from './routes/_authenticated/payment-confirmation'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedChatsIndexRouteImport } from './routes/_authenticated/chats.index'
@@ -38,6 +39,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
 const AuthenticatedCreatePlanRoute = AuthenticatedCreatePlanRouteImport.update({
   id: '/create-plan',
   path: '/create-plan',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMyPlansRoute = AuthenticatedMyPlansRouteImport.update({
+  id: '/my-plans',
+  path: '/my-plans',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPaymentConfirmationRoute =
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
   '/create-plan': typeof AuthenticatedCreatePlanRoute
+  '/my-plans': typeof AuthenticatedMyPlansRoute
   '/payment-confirmation': typeof AuthenticatedPaymentConfirmationRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/chats/$planId': typeof AuthenticatedChatsPlanIdRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/create-plan': typeof AuthenticatedCreatePlanRoute
+  '/my-plans': typeof AuthenticatedMyPlansRoute
   '/payment-confirmation': typeof AuthenticatedPaymentConfirmationRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/': typeof AuthenticatedIndexRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/create-plan': typeof AuthenticatedCreatePlanRoute
+  '/_authenticated/my-plans': typeof AuthenticatedMyPlansRoute
   '/_authenticated/payment-confirmation': typeof AuthenticatedPaymentConfirmationRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -125,6 +134,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/create-plan'
+    | '/my-plans'
     | '/payment-confirmation'
     | '/profile'
     | '/chats/$planId'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
   to:
     | '/auth'
     | '/create-plan'
+    | '/my-plans'
     | '/payment-confirmation'
     | '/profile'
     | '/'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/create-plan'
+    | '/_authenticated/my-plans'
     | '/_authenticated/payment-confirmation'
     | '/_authenticated/profile'
     | '/_authenticated/'
@@ -193,6 +205,13 @@ declare module '@tanstack/react-router' {
       path: '/create-plan'
       fullPath: '/create-plan'
       preLoaderRoute: typeof AuthenticatedCreatePlanRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/my-plans': {
+      id: '/_authenticated/my-plans'
+      path: '/my-plans'
+      fullPath: '/my-plans'
+      preLoaderRoute: typeof AuthenticatedMyPlansRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/payment-confirmation': {
@@ -249,6 +268,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCreatePlanRoute: typeof AuthenticatedCreatePlanRoute
+  AuthenticatedMyPlansRoute: typeof AuthenticatedMyPlansRoute
   AuthenticatedPaymentConfirmationRoute: typeof AuthenticatedPaymentConfirmationRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -260,6 +280,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCreatePlanRoute: AuthenticatedCreatePlanRoute,
+  AuthenticatedMyPlansRoute: AuthenticatedMyPlansRoute,
   AuthenticatedPaymentConfirmationRoute: AuthenticatedPaymentConfirmationRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
