@@ -90,7 +90,7 @@ function PlanPage() {
   const canLeave = canLeaveRequest(plan.myRequestStatus);
   const canWaitlist = canJoinWaitlist(plan.isOrganizer, plan.status, plan.date, plan.departureTime, plan.myRequestStatus);
   const onWaitlist = canLeaveWaitlist(plan.myRequestStatus);
-  const seatRequests = plan.requests.filter((r) => r.status !== "waitlisted");
+  const seatRequests = plan.requests.filter((r) => r.status !== "waitlisted").sort((a, b) => Number(b.status === "pending" && b.promotedFromWaitlist) - Number(a.status === "pending" && a.promotedFromWaitlist));
   const waitlist = plan.requests.filter((r) => r.status === "waitlisted").sort((a, b) => (a.waitlistPosition ?? 0) - (b.waitlistPosition ?? 0));
   const canChat = canAccessChat(plan.isOrganizer, plan.myRequestStatus);
   const canPay = canPayDeposit(plan.isOrganizer, plan.myRequestStatus, plan.myDepositStatus, plan.status);
@@ -135,7 +135,7 @@ function PlanPage() {
             <p className="flex items-center gap-2 text-xl font-bold">{confirmed ? <CircleCheck className="size-6 shrink-0" aria-hidden="true" /> : <Clock className="size-6 shrink-0" aria-hidden="true" />}
               {confirmed ? "Seat confirmed" : plan.myRequestStatus === "pending" ? "Request sent" : onWaitlist ? `You're #${plan.myWaitlistPosition ?? ""} on the waitlist` : `Request ${plan.myRequestStatus}`}
             </p>
-            <p className="mt-2 text-base">{plan.myRequestStatus === "pending" ? "Pending – the organizer will review your request" : onWaitlist ? "We'll give you a seat automatically if one opens up" : plan.myRequestStatus === "accepted" && plan.myPromotedFromWaitlist && !confirmed ? "A seat opened up! Pay the deposit to confirm it." : plan.myRequestStatus === "accepted" ? "Accepted – you're on the plan" : plan.myRequestStatus === "declined" ? "Declined – the organizer declined your request" : "Cancelled – you left this plan"}</p>
+            <p className="mt-2 text-base">{plan.myRequestStatus === "pending" && plan.myPromotedFromWaitlist ? "A seat opened up! The organizer will review your request." : plan.myRequestStatus === "pending" ? "Pending – the organizer will review your request" : onWaitlist ? "We'll give you a seat automatically if one opens up" : plan.myRequestStatus === "accepted" && plan.myPromotedFromWaitlist && !confirmed ? "A seat opened up! Pay the deposit to confirm it." : plan.myRequestStatus === "accepted" ? "Accepted – you're on the plan" : plan.myRequestStatus === "declined" ? "Declined – the organizer declined your request" : "Cancelled – you left this plan"}</p>
           </div>
         )}
         {plan.status === "cancelled" && (
@@ -290,6 +290,7 @@ function PlanPage() {
                         {request.photoUrl ? <img src={request.photoUrl} alt={request.name} className="size-14 shrink-0 rounded-full object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground">{request.name.charAt(0).toUpperCase()}</span>}
                         <div className="min-w-0 flex-1">
                           <h3 className="break-words text-xl font-bold">{request.name}</h3>
+                          {request.status === "pending" && request.promotedFromWaitlist && <span className="mt-1 inline-block rounded-full bg-highlight px-3 py-1 text-base font-semibold text-highlight-foreground">From waitlist</span>}
                           <p className="text-base text-muted-foreground">{request.studentType ? `${request.studentType === "local" ? "Local" : "International"} student · ` : ""}{request.carStatus === "own_car" ? "Own car" : request.carStatus === "can_rent" ? "Can rent a car" : request.carStatus === "no_car" ? "No car" : "Car status not added"}</p>
                         </div>
                         {(request.status !== "pending" || request.isConfirmed) && <span className="rounded-full bg-highlight px-3 py-1 text-base font-semibold capitalize text-highlight-foreground">{request.isConfirmed ? "Confirmed" : request.status}</span>}

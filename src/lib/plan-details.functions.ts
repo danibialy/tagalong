@@ -12,6 +12,7 @@ export type SeatRequestDetails = {
   requestId: string;
   status: RequestStatus;
   waitlistPosition: number | null;
+  promotedFromWaitlist: boolean;
   isConfirmed: boolean;
   name: string;
   photoUrl: string | null;
@@ -117,7 +118,7 @@ export const getPlanDetails = createServerFn({ method: "GET" })
           const signed = await context.supabase.storage.from("avatars").createSignedUrl(profile.photo_url, 600);
           photoUrl = signed.data?.signedUrl ?? null;
         }
-        return { requestId: r.request_id, status: r.status, waitlistPosition: r.waitlist_position, isConfirmed: depositStatuses.get(r.request_id) === "succeeded", name: profile?.name || "UT student", photoUrl,
+        return { requestId: r.request_id, status: r.status, waitlistPosition: r.waitlist_position, promotedFromWaitlist: r.promoted_from_waitlist, isConfirmed: depositStatuses.get(r.request_id) === "succeeded", name: profile?.name || "UT student", photoUrl,
           studentType: profile?.student_type ?? null, carStatus: profile?.car_status ?? null,
           spoken: languages.data?.filter((l) => l.user_id === r.user_id && l.type === "speaks").map((l) => l.language) ?? [],
           practice: languages.data?.filter((l) => l.user_id === r.user_id && l.type === "wants_to_practice").map((l) => l.language) ?? [],
@@ -147,7 +148,7 @@ export const getPlanDetails = createServerFn({ method: "GET" })
       isOrganizer,
       myRequestStatus: myRequest?.status ?? null,
       myWaitlistPosition: myRequest?.status === "waitlisted" ? myRequest.waitlist_position : null,
-      myPromotedFromWaitlist: myRequest?.status === "accepted" && myRequest.promoted_from_waitlist,
+      myPromotedFromWaitlist: (myRequest?.status === "accepted" || myRequest?.status === "pending") && myRequest.promoted_from_waitlist,
       myDepositStatus: myRequest ? depositStatuses.get(myRequest.request_id) ?? null : null,
       requests,
       organizer: {
