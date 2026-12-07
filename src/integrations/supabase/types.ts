@@ -302,6 +302,7 @@ export type Database = {
         Row: {
           created_at: string
           plan_id: string
+          promoted_from_waitlist: boolean
           request_id: string
           status: Database["public"]["Enums"]["seat_request_status"]
           user_id: string
@@ -311,6 +312,7 @@ export type Database = {
         Insert: {
           created_at?: string
           plan_id: string
+          promoted_from_waitlist?: boolean
           request_id?: string
           status?: Database["public"]["Enums"]["seat_request_status"]
           user_id: string
@@ -319,6 +321,7 @@ export type Database = {
         Update: {
           created_at?: string
           plan_id?: string
+          promoted_from_waitlist?: boolean
           request_id?: string
           status?: Database["public"]["Enums"]["seat_request_status"]
           user_id?: string

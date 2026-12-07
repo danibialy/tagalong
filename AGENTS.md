@@ -45,3 +45,4 @@ use the editor.
 
 - Installable web app is manifest-only (public/manifest.webmanifest + icons, no service worker) — why: home-screen install without stale-cache risk in previews.
 - Expense access uses public.is_expense_member (organizer or accepted request with succeeded deposit); split/settle math lives in src/lib/expense-rules.ts — why: one tested rule set, DB-enforced access.
+- Waitlist: joins/leaves go through manage_seat_request (waitlist, leave_waitlist); trigger handle_waitlist_changes shifts positions and promotes the first waitlisted student when an accepted seat frees, setting promoted_from_waitlist — why: rules hold whatever path changes a request.
