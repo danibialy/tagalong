@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { AlertTriangle, Calendar, Check, Clock, MapPin } from "lucide-react";
+import { AlertTriangle, Calendar, Check, Clock, MapPin, X } from "lucide-react";
 
 import { getDepositConfirmation, type DepositConfirmation } from "@/lib/payments.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/payment-confirmation")({
   component: PaymentConfirmationPage,
   errorComponent: () => (
     <main className="mx-auto max-w-md p-6">
-      <p role="alert" className="rounded-2xl border border-destructive bg-card p-5 text-lg text-destructive">We couldn't verify this payment. Return to your plan and try again.</p>
+      <p role="alert" className="flex items-start gap-2 rounded-2xl border border-destructive bg-card p-5 text-lg text-destructive"><AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />We couldn't verify this payment. Return to your plan and try again.</p>
       <Link to="/" className="mt-5 flex min-h-12 items-center justify-center rounded-2xl bg-cta font-semibold text-cta-foreground">Back to Home</Link>
     </main>
   ),
@@ -48,7 +48,7 @@ function PaymentConfirmationPage() {
   if (!sessionId) {
     return (
       <main className="mx-auto max-w-md p-6">
-        <p role="alert" className="text-lg text-destructive">No payment session was provided.</p>
+        <p role="alert" className="flex items-start gap-2 text-lg text-destructive"><AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />No payment session was provided.</p>
         <Link to="/" className="mt-5 flex min-h-12 items-center justify-center rounded-2xl bg-cta font-semibold text-cta-foreground">Back to Home</Link>
       </main>
     );
@@ -64,7 +64,12 @@ function ConfirmationResult({ sessionId }: { sessionId: string }) {
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-primary px-6 pb-6 pt-10 text-primary-foreground">
-        <h1 className="mx-auto max-w-md text-3xl font-bold">{succeeded ? "Seat confirmed" : failed ? "Payment failed" : "Payment processing"}</h1>
+        <div className="mx-auto flex max-w-md items-center gap-3">
+          <Link to="/" aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-full">
+            <X className="size-7" aria-hidden="true" />
+          </Link>
+          <h1 className="text-3xl font-bold">{succeeded ? "Seat confirmed" : failed ? "Payment failed" : "Payment processing"}</h1>
+        </div>
       </header>
       <main className="mx-auto max-w-md px-6 pt-6">
         <section className="rounded-3xl border border-border bg-card p-6 text-center">
@@ -84,7 +89,7 @@ function ConfirmationResult({ sessionId }: { sessionId: string }) {
               </p>
             </>
           ) : failed ? (
-            <p role="alert" className="mt-5 text-lg text-destructive">Payment failed. No money was charged. Try another card.</p>
+            <p role="alert" className="flex items-start gap-2 mt-5 text-lg text-destructive"><AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />Payment failed. No money was charged. Try another card.</p>
           ) : (
             <p className="mt-5 text-lg text-muted-foreground">We’re waiting for payment confirmation. This page updates automatically.</p>
           )}

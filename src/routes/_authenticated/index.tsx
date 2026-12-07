@@ -119,11 +119,11 @@ function Home() {
               ))}
               <div className="border-t border-border px-3 pb-2 pt-3">
                 <p className="text-base font-semibold">Date range</p>
-                <label className="mt-2 block text-sm text-muted-foreground">
+                <label className="mt-2 block text-base text-muted-foreground">
                   From
                   <input type="date" min={campusToday()} value={filters.from} onChange={(e) => setFilters({ when: "range", from: e.target.value })} className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-card px-3 text-base text-foreground" />
                 </label>
-                <label className="mt-2 block text-sm text-muted-foreground">
+                <label className="mt-2 block text-base text-muted-foreground">
                   To
                   <input type="date" min={filters.from || campusToday()} value={filters.to} onChange={(e) => setFilters({ when: "range", to: e.target.value })} className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-card px-3 text-base text-foreground" />
                 </label>

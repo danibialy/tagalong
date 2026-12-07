@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { useServerFn } from "@tanstack/react-start";
@@ -25,7 +26,7 @@ export function DepositEmbeddedCheckout({ planId, returnUrl }: { planId: string;
 
   return (
     <div>
-      {checkoutError && <p role="alert" className="mb-3 rounded-2xl border border-destructive bg-card p-4 text-base text-destructive">{checkoutError}</p>}
+      {checkoutError && <p role="alert" className="flex items-start gap-2 mb-3 rounded-2xl border border-destructive bg-card p-4 text-base text-destructive"><AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />{checkoutError}</p>}
       <div id="checkout" className="overflow-hidden rounded-2xl bg-card">
         <EmbeddedCheckoutProvider stripe={getStripe()} options={checkoutOptions}>
           <EmbeddedCheckout />

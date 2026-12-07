@@ -196,7 +196,6 @@ function PlanForm({ initial }: { initial: PlanDetails | null }) {
           <Label htmlFor="date" required>Date</Label>
           <div className={`${field} ${dateError ? "border-2 border-destructive" : "border-border"}`}>
             <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={dateError} aria-describedby={dateError ? "date-error" : undefined} className={inputCls} />
-            <Calendar className={`size-6 shrink-0 ${dateError ? "text-destructive" : "text-muted-foreground"}`} aria-hidden="true" />
           </div>
           {dateError && <FieldError id="date-error">Choose a date in the future</FieldError>}
         </div>

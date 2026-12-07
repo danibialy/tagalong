@@ -42,3 +42,5 @@ use the editor.
 - Deposit checkout uses built-in Stripe embedded checkout with dynamic price_data; verified webhooks plus session reconciliation update deposits, and card data never touches Tagalong — why: seats confirm only from provider-verified payment and card data stays hosted.
 - Home search/filters/sort live in the URL (parseHomeSearch in src/lib/home-filters.ts) and filter client-side over getHomePlans; interest matches only reorder — why: shareable state, one tested rule set.
 - Profile edits go through updateProfile (replaces own user_languages/user_interests rows under RLS); My Plans reads only own plans, own requests and own deposits via getMyPlans — why: no other students' contact details ever leave the server.
+
+- Installable web app is manifest-only (public/manifest.webmanifest + icons, no service worker) — why: home-screen install without stale-cache risk in previews.

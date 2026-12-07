@@ -21,9 +21,9 @@ export const Route = createFileRoute("/_authenticated/chats/$planId")({
   head: () => ({
     meta: [
       { title: "Group chat — Tagalong" },
-      { name: "description", content: "Coordinate your Tagalong plan with its organizer and accepted riders." },
+      { name: "description", content: "Coordinate your Tagalong plan with its organizer and accepted participants." },
       { property: "og:title", content: "Group chat — Tagalong" },
-      { property: "og:description", content: "Coordinate your Tagalong plan with its organizer and accepted riders." },
+      { property: "og:description", content: "Coordinate your Tagalong plan with its organizer and accepted participants." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -32,8 +32,8 @@ export const Route = createFileRoute("/_authenticated/chats/$planId")({
   component: ChatPage,
   errorComponent: () => (
     <main className="mx-auto max-w-md p-6">
-      <p role="alert" className="rounded-2xl border border-destructive bg-card p-5 text-lg text-destructive">
-        This chat is only for the organizer and accepted riders.
+      <p role="alert" className="flex items-start gap-2 rounded-2xl border border-destructive bg-card p-5 text-lg text-destructive"><AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        This chat is only for the organizer and accepted participants.
       </p>
       <Link to="/chats" className="mt-5 flex min-h-12 items-center justify-center rounded-2xl bg-cta font-semibold text-cta-foreground">Back to Chats</Link>
     </main>
@@ -129,7 +129,7 @@ function ChatPage() {
                     {message.isMine ? "You" : message.senderName}
                   </p>
                   <p className="mt-1 whitespace-pre-wrap break-words text-lg">{message.body}</p>
-                  <p className={`mt-1 text-right text-sm ${message.isMine ? "text-primary-foreground" : "text-muted-foreground"}`}>
+                  <p className={`mt-1 text-right text-base ${message.isMine ? "text-primary-foreground" : "text-muted-foreground"}`}>
                     {formatMessageTime(message.createdAt)}
                   </p>
                 </div>

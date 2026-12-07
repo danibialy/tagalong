@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -70,7 +71,7 @@ function ResetPassword() {
               Confirm new password
               <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" className={inputCls} />
             </label>
-            {error && <p role="alert" className="text-base text-destructive">{error}</p>}
+            {error && <p role="alert" className="flex items-start gap-2 text-base text-destructive"><AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />{error}</p>}
             <button type="submit" disabled={busy} className="min-h-14 w-full rounded-2xl bg-cta text-xl font-semibold text-cta-foreground disabled:bg-disabled disabled:text-disabled-foreground">
               {busy ? "Please wait…" : "Save new password"}
             </button>

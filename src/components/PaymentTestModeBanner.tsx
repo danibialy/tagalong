@@ -3,7 +3,7 @@ const clientToken = import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"];
 export function PaymentTestModeBanner() {
   if (!clientToken) {
     return (
-      <div className="w-full border-b border-destructive bg-destructive px-4 py-2 text-center text-base text-destructive-foreground">
+      <div className="w-full border-b border-highlight bg-highlight px-4 py-2 text-center text-base text-highlight-foreground">
         Production checkout is not configured. Complete Stripe go-live in your Lovable project to accept real payments.
       </div>
     );

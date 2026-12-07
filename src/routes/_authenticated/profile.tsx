@@ -1,3 +1,4 @@
+import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { RouteErrorState } from "@/components/RouteErrorState";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -48,7 +49,14 @@ function Profile() {
   return (
     <div className="min-h-screen bg-background pb-28">
       <header className="bg-primary px-6 pb-5 pt-8 text-primary-foreground">
-        <h1 className="mx-auto max-w-md text-[1.75rem] font-bold leading-tight tracking-tight">{editing ? "Edit profile" : "Profile"}</h1>
+        <div className="mx-auto flex max-w-md items-center gap-3">
+          {editing && (
+            <button type="button" onClick={() => setEditing(false)} aria-label="Back to Profile" className="grid size-11 shrink-0 place-items-center rounded-full">
+              <ArrowLeft className="size-7" aria-hidden="true" />
+            </button>
+          )}
+          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{editing ? "Edit profile" : "Profile"}</h1>
+        </div>
       </header>
       <main className="mx-auto max-w-md px-6 pt-2">
         {editing ? (
@@ -61,7 +69,7 @@ function Profile() {
                 <div className="min-w-0">
                   <p className="truncate text-2xl font-bold text-foreground">{me.name || "UT student"}</p>
                   <p className="truncate text-base text-muted-foreground">{me.email}</p>
-                  <p className="text-sm text-muted-foreground">Only you can see your email</p>
+                  <p className="text-base text-muted-foreground">Only you can see your email</p>
                 </div>
               </div>
             </section>
@@ -248,7 +256,7 @@ function EditProfile({ me, onDone }: { me: FullProfile; onDone: () => void }) {
         </fieldset>
       </section>
 
-      {error && <p role="alert" className="mt-4 text-base text-destructive">{error}</p>}
+      {error && <p role="alert" className="flex items-start gap-2 mt-4 text-base text-destructive"><AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />{error}</p>}
       <button type="submit" disabled={mutation.isPending || uploading} className="mt-6 min-h-14 w-full rounded-2xl bg-cta text-xl font-semibold text-cta-foreground disabled:opacity-60">
         {mutation.isPending ? "Saving…" : "Save profile"}
       </button>
