@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Calendar,
   CarFront,
+  CircleCheck,
   Clock,
   ExternalLink,
   FileText,
@@ -22,6 +23,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
 import { manageSeatRequest } from "@/lib/seat-requests.functions";
 import { canAccessChat } from "@/lib/chat-rules";
+import { canPayDeposit } from "@/lib/deposit-rules";
 import { canLeaveRequest, canRequestSeat } from "@/lib/seat-request-rules";
 import { cancelPlan, getPlanDetails } from "@/lib/plan-details.functions";
 import { PLAN_TYPE_LABEL, formatCost, formatPlanDate, formatReturnDateTime, formatTime, seatsLeft } from "@/lib/plan-format";
@@ -30,6 +32,9 @@ const planQuery = (planId: string) =>
   queryOptions({ queryKey: ["plan", planId], queryFn: () => getPlanDetails({ data: { planId } }), refetchInterval: 2000 });
 
 export const Route = createFileRoute("/_authenticated/plans/$planId")({
+  validateSearch: (search: Record<string, unknown>): { payment?: "cancelled" | "failed" } => ({
+    ...(search["payment"] === "cancelled" || search["payment"] === "failed" ? { payment: search["payment"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Plan details — Tagalong" },
@@ -62,6 +67,7 @@ function DetailRow({ icon, children }: { icon: ReactNode; children: ReactNode })
 
 function PlanPage() {
   const { planId } = Route.useParams();
+  const { payment } = Route.useSearch();
   const { data: plan } = useSuspenseQuery(planQuery(planId));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -80,6 +86,8 @@ function PlanPage() {
   const canRequest = canRequestSeat(plan.isOrganizer, plan.status, plan.date, plan.departureTime, plan.myRequestStatus);
   const canLeave = canLeaveRequest(plan.myRequestStatus);
   const canChat = canAccessChat(plan.isOrganizer, plan.myRequestStatus);
+  const canPay = canPayDeposit(plan.isOrganizer, plan.myRequestStatus, plan.myDepositStatus, plan.status);
+  const confirmed = plan.myDepositStatus === "succeeded";
   const left = seatsLeft(plan.capacity, plan.seatsTaken);
 
   const cancelMutation = useMutation({
@@ -107,14 +115,25 @@ function PlanPage() {
       <main className="mx-auto max-w-md px-6 pt-6">
         {!plan.isOrganizer && plan.myRequestStatus && (
           <div aria-live="polite" className="mb-5 rounded-2xl bg-highlight p-5 text-highlight-foreground">
-            <p className="flex items-center gap-2 text-xl font-bold"><Clock className="size-6 shrink-0" aria-hidden="true" />
-              {plan.myRequestStatus === "pending" ? "Request sent" : `Request ${plan.myRequestStatus}`}
+            <p className="flex items-center gap-2 text-xl font-bold">{confirmed ? <CircleCheck className="size-6 shrink-0" aria-hidden="true" /> : <Clock className="size-6 shrink-0" aria-hidden="true" />}
+              {confirmed ? "Seat confirmed" : plan.myRequestStatus === "pending" ? "Request sent" : `Request ${plan.myRequestStatus}`}
             </p>
             <p className="mt-2 text-base">{plan.myRequestStatus === "pending" ? "Pending – the organizer will review your request" : plan.myRequestStatus === "accepted" ? "Accepted – you're on the plan" : plan.myRequestStatus === "declined" ? "Declined – the organizer declined your request" : "Cancelled – you left this plan"}</p>
           </div>
         )}
         {plan.status === "cancelled" && (
           <p className="mb-4 rounded-2xl border border-border bg-card p-4 text-base font-semibold text-primary">This plan is cancelled.</p>
+        )}
+        {(payment === "failed" || plan.myDepositStatus === "failed") && (
+          <p role="alert" className="mb-4 flex items-start gap-2 rounded-2xl border border-destructive bg-card p-4 text-base text-destructive">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            Payment failed. No money was charged. Try another card.
+          </p>
+        )}
+        {payment === "cancelled" && plan.myDepositStatus !== "failed" && !confirmed && (
+          <p role="status" className="mb-4 rounded-2xl border border-border bg-card p-4 text-base font-semibold text-primary">
+            Payment cancelled. Your seat is not confirmed yet.
+          </p>
         )}
 
         <section className="rounded-3xl border border-border bg-card p-5" aria-labelledby="plan-destination">
@@ -254,7 +273,7 @@ function PlanPage() {
                           <h3 className="break-words text-xl font-bold">{request.name}</h3>
                           <p className="text-base text-muted-foreground">{request.studentType ? `${request.studentType === "local" ? "Local" : "International"} student · ` : ""}{request.carStatus === "own_car" ? "Own car" : request.carStatus === "can_rent" ? "Can rent a car" : request.carStatus === "no_car" ? "No car" : "Car status not added"}</p>
                         </div>
-                        {request.status !== "pending" && <span className="rounded-full bg-highlight px-3 py-1 text-base font-semibold capitalize text-highlight-foreground">{request.status}</span>}
+                        {(request.status !== "pending" || request.isConfirmed) && <span className="rounded-full bg-highlight px-3 py-1 text-base font-semibold capitalize text-highlight-foreground">{request.isConfirmed ? "Confirmed" : request.status}</span>}
                       </div>
                       <p className="mt-4 text-base">Speaks {request.spoken.join(", ") || "not added"} · Wants to practise {request.practice.join(", ") || "not added"}</p>
                       <p className="mt-3 text-base text-muted-foreground">Interests: {request.interests.join(", ") || "not added"}</p>
@@ -276,11 +295,13 @@ function PlanPage() {
             <div className="mx-auto max-w-md">
               {canRequest && <Button disabled={seatMutation.isPending} onClick={() => seatMutation.mutate({ data: { planId, action: "request" } })} className="h-14 w-full rounded-2xl bg-cta text-xl font-semibold text-cta-foreground hover:bg-cta/90 disabled:bg-disabled disabled:text-disabled-foreground">{seatMutation.isPending ? "Sending…" : "Request to join"}</Button>}
               {plan.myRequestStatus === "pending" && <Button disabled variant="outline" className="h-14 w-full rounded-2xl border-2 border-cta text-xl font-semibold text-cta disabled:opacity-100">Request sent</Button>}
+              {canPay && <Button onClick={() => navigate({ to: "/pay-deposit/$planId", params: { planId } })} className="h-14 w-full rounded-2xl bg-cta text-xl font-semibold text-cta-foreground hover:bg-cta/90">Pay deposit to confirm your seat</Button>}
+              {confirmed && <p className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-highlight text-xl font-bold text-highlight-foreground"><CircleCheck className="size-6" aria-hidden="true" />Seat confirmed</p>}
               {canLeave && <Button variant="outline" disabled={seatMutation.isPending} onClick={() => seatMutation.mutate({ data: { planId, action: "leave" } })} className="mt-2 h-12 w-full rounded-2xl border-2 border-cta text-lg font-semibold text-cta">Leave plan</Button>}
-              {!canRequest && !canLeave && <p className="text-center text-lg font-semibold text-primary">{plan.status === "cancelled" ? "Plan cancelled" : plan.status === "full" ? "Plan full" : "This plan is no longer available"}</p>}
+              {!canRequest && !canLeave && !canPay && !confirmed && <p className="text-center text-lg font-semibold text-primary">{plan.status === "cancelled" ? "Plan cancelled" : plan.status === "full" ? "Plan full" : "This plan is no longer available"}</p>}
               {seatMutation.isError && <p role="alert" className="mt-2 flex items-center gap-2 text-base text-destructive"><AlertTriangle className="size-5 shrink-0" aria-hidden="true" />{seatMutation.error.message}</p>}
               <p aria-live="polite" className="mt-2 text-center text-base text-muted-foreground">
-                $5 deposit + $1 service fee, charged only if you're accepted
+                {canPay ? "$5 deposit + $1 service fee. The $5 counts toward your share of the trip." : confirmed ? "$5 deposit + $1 service fee paid." : "$5 deposit + $1 service fee, charged only if you're accepted"}
               </p>
             </div>
           </div>

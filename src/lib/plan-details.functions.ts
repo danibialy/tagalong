@@ -5,11 +5,13 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createPlanSchema, languagePair } from "./plan-form";
 import { canManagePlan } from "./plan-rules";
+import type { DepositStatus } from "./deposit-rules";
 import type { RequestStatus } from "./seat-request-rules";
 
 export type SeatRequestDetails = {
   requestId: string;
   status: RequestStatus;
+  isConfirmed: boolean;
   name: string;
   photoUrl: string | null;
   studentType: string | null;
@@ -38,6 +40,7 @@ export type PlanDetails = {
   status: "open" | "full" | "cancelled" | "removed";
   isOrganizer: boolean;
   myRequestStatus: RequestStatus | null;
+  myDepositStatus: DepositStatus | null;
   requests: SeatRequestDetails[];
   organizer: { name: string; studentType: string | null };
 };
@@ -81,6 +84,19 @@ export const getPlanDetails = createServerFn({ method: "GET" })
 
     const isOrganizer = canManagePlan(plan.user_id, context.userId);
     const visibleRequests = requestsResult.data ?? [];
+    const depositStatuses = new Map<string, DepositStatus>();
+    const requestIds = visibleRequests.map((request) => request.request_id);
+    if (requestIds.length) {
+      const { data: deposits, error: depositsError } = await context.supabase
+        .from("deposits")
+        .select("request_id,status")
+        .in("request_id", requestIds);
+      if (depositsError) {
+        console.error(depositsError);
+        throw new Error("Could not load this plan");
+      }
+      for (const deposit of deposits ?? []) depositStatuses.set(deposit.request_id, deposit.status);
+    }
     const requests: SeatRequestDetails[] = [];
     if (isOrganizer && visibleRequests.length) {
       const ids = visibleRequests.map((r) => r.user_id);
@@ -98,7 +114,7 @@ export const getPlanDetails = createServerFn({ method: "GET" })
           const signed = await context.supabase.storage.from("avatars").createSignedUrl(profile.photo_url, 600);
           photoUrl = signed.data?.signedUrl ?? null;
         }
-        return { requestId: r.request_id, status: r.status, name: profile?.name || "UT student", photoUrl,
+        return { requestId: r.request_id, status: r.status, isConfirmed: depositStatuses.get(r.request_id) === "succeeded", name: profile?.name || "UT student", photoUrl,
           studentType: profile?.student_type ?? null, carStatus: profile?.car_status ?? null,
           spoken: languages.data?.filter((l) => l.user_id === r.user_id && l.type === "speaks").map((l) => l.language) ?? [],
           practice: languages.data?.filter((l) => l.user_id === r.user_id && l.type === "wants_to_practice").map((l) => l.language) ?? [],
@@ -107,6 +123,7 @@ export const getPlanDetails = createServerFn({ method: "GET" })
       })).then((rows) => requests.push(...rows));
     }
 
+    const myRequest = visibleRequests.find((request) => request.user_id === context.userId);
     return {
       planId: plan.plan_id,
       title: plan.title,
@@ -125,7 +142,8 @@ export const getPlanDetails = createServerFn({ method: "GET" })
       link: plan.accommodation_link,
       status: plan.status,
       isOrganizer,
-      myRequestStatus: visibleRequests.find((r) => r.user_id === context.userId)?.status ?? null,
+      myRequestStatus: myRequest?.status ?? null,
+      myDepositStatus: myRequest ? depositStatuses.get(myRequest.request_id) ?? null : null,
       requests,
       organizer: {
         name: profileResult.data?.name || "UT student",

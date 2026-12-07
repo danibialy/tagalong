@@ -9,5 +9,5 @@
 - [ ] Make search, type filters and "Create a plan" work
 - [x] Group chats: plan chat page, live messages, organizer/accepted-rider access and automatic plan notices
 - [x] Chats tab: organized/accepted plans, last message and newest activity first
-- [ ] Stripe test deposits: dynamic $6 checkout, verified success/failure, confirmed-seat UI and chat notice
+- [x] Stripe test deposits: dynamic $6 checkout, verified success/failure, confirmed-seat UI and chat notice
 - [ ] My Plans, Profile, Expenses (one at a time, in user's style)

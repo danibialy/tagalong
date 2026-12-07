@@ -57,6 +57,13 @@
       "when": 1796616298187,
       "tag": "0007_enable_live_plan_chats_and_plan_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796662158356,
+      "tag": "0008_announce_confirmed_deposits_in_plan_chat",
+      "breakpoints": true
     }
   ]
 }

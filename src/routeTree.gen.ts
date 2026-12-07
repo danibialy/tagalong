@@ -13,10 +13,13 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedCreatePlanRouteImport } from './routes/_authenticated/create-plan'
+import { Route as AuthenticatedPaymentConfirmationRouteImport } from './routes/_authenticated/payment-confirmation'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedChatsIndexRouteImport } from './routes/_authenticated/chats.index'
 import { Route as AuthenticatedChatsPlanIdRouteImport } from './routes/_authenticated/chats.$planId'
+import { Route as AuthenticatedPayDepositPlanIdRouteImport } from './routes/_authenticated/pay-deposit.$planId'
 import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenticated/plans.$planId'
+import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -37,6 +40,12 @@ const AuthenticatedCreatePlanRoute = AuthenticatedCreatePlanRouteImport.update({
   path: '/create-plan',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPaymentConfirmationRoute =
+  AuthenticatedPaymentConfirmationRouteImport.update({
+    id: '/payment-confirmation',
+    path: '/payment-confirmation',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -53,41 +62,62 @@ const AuthenticatedChatsPlanIdRoute =
     path: '/chats/$planId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPayDepositPlanIdRoute =
+  AuthenticatedPayDepositPlanIdRouteImport.update({
+    id: '/pay-deposit/$planId',
+    path: '/pay-deposit/$planId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPlansPlanIdRoute =
   AuthenticatedPlansPlanIdRouteImport.update({
     id: '/plans/$planId',
     path: '/plans/$planId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicPaymentsWebhookRoute =
+  ApiPublicPaymentsWebhookRouteImport.update({
+    id: '/api/public/payments/webhook',
+    path: '/api/public/payments/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
   '/create-plan': typeof AuthenticatedCreatePlanRoute
+  '/payment-confirmation': typeof AuthenticatedPaymentConfirmationRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/chats/$planId': typeof AuthenticatedChatsPlanIdRoute
+  '/pay-deposit/$planId': typeof AuthenticatedPayDepositPlanIdRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
   '/chats/': typeof AuthenticatedChatsIndexRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/create-plan': typeof AuthenticatedCreatePlanRoute
+  '/payment-confirmation': typeof AuthenticatedPaymentConfirmationRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/': typeof AuthenticatedIndexRoute
   '/chats/$planId': typeof AuthenticatedChatsPlanIdRoute
+  '/pay-deposit/$planId': typeof AuthenticatedPayDepositPlanIdRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
   '/chats': typeof AuthenticatedChatsIndexRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/create-plan': typeof AuthenticatedCreatePlanRoute
+  '/_authenticated/payment-confirmation': typeof AuthenticatedPaymentConfirmationRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/chats/$planId': typeof AuthenticatedChatsPlanIdRoute
+  '/_authenticated/pay-deposit/$planId': typeof AuthenticatedPayDepositPlanIdRoute
   '/_authenticated/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
   '/_authenticated/chats/': typeof AuthenticatedChatsIndexRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -95,34 +125,44 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/create-plan'
+    | '/payment-confirmation'
     | '/profile'
     | '/chats/$planId'
+    | '/pay-deposit/$planId'
     | '/plans/$planId'
     | '/chats/'
+    | '/api/public/payments/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
     | '/create-plan'
+    | '/payment-confirmation'
     | '/profile'
     | '/'
     | '/chats/$planId'
+    | '/pay-deposit/$planId'
     | '/plans/$planId'
     | '/chats'
+    | '/api/public/payments/webhook'
   id:
     | '__root__'
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/create-plan'
+    | '/_authenticated/payment-confirmation'
     | '/_authenticated/profile'
     | '/_authenticated/'
     | '/_authenticated/chats/$planId'
+    | '/_authenticated/pay-deposit/$planId'
     | '/_authenticated/plans/$planId'
     | '/_authenticated/chats/'
+    | '/api/public/payments/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -155,6 +195,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCreatePlanRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/payment-confirmation': {
+      id: '/_authenticated/payment-confirmation'
+      path: '/payment-confirmation'
+      fullPath: '/payment-confirmation'
+      preLoaderRoute: typeof AuthenticatedPaymentConfirmationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profile': {
       id: '/_authenticated/profile'
       path: '/profile'
@@ -176,6 +223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedChatsPlanIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/pay-deposit/$planId': {
+      id: '/_authenticated/pay-deposit/$planId'
+      path: '/pay-deposit/$planId'
+      fullPath: '/pay-deposit/$planId'
+      preLoaderRoute: typeof AuthenticatedPayDepositPlanIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/plans/$planId': {
       id: '/_authenticated/plans/$planId'
       path: '/plans/$planId'
@@ -183,23 +237,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlansPlanIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/payments/webhook': {
+      id: '/api/public/payments/webhook'
+      path: '/api/public/payments/webhook'
+      fullPath: '/api/public/payments/webhook'
+      preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCreatePlanRoute: typeof AuthenticatedCreatePlanRoute
+  AuthenticatedPaymentConfirmationRoute: typeof AuthenticatedPaymentConfirmationRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedChatsPlanIdRoute: typeof AuthenticatedChatsPlanIdRoute
+  AuthenticatedPayDepositPlanIdRoute: typeof AuthenticatedPayDepositPlanIdRoute
   AuthenticatedPlansPlanIdRoute: typeof AuthenticatedPlansPlanIdRoute
   AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCreatePlanRoute: AuthenticatedCreatePlanRoute,
+  AuthenticatedPaymentConfirmationRoute: AuthenticatedPaymentConfirmationRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedChatsPlanIdRoute: AuthenticatedChatsPlanIdRoute,
+  AuthenticatedPayDepositPlanIdRoute: AuthenticatedPayDepositPlanIdRoute,
   AuthenticatedPlansPlanIdRoute: AuthenticatedPlansPlanIdRoute,
   AuthenticatedChatsIndexRoute: AuthenticatedChatsIndexRoute,
 }
@@ -210,6 +275,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
