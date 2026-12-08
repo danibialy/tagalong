@@ -6,7 +6,7 @@
 - [x] Add eight open sample plans and profile details for paula, daniela and Camille Test without changing existing plans
 - [x] Seat requests: request, accept/decline, leave, live statuses and capacity safeguards
 - [ ] Sample plan "Orlando weekend" — waiting for a first user account to be its organizer
-- [ ] Make search, type filters and "Create a plan" work
+- [x] Make search, type filters and "Create a plan" work
 - [x] Group chats: plan chat page, live messages, organizer/accepted-rider access and automatic plan notices
 - [x] Chats tab: organized/accepted plans, last message and newest activity first
 - [x] Stripe test deposits: dynamic $6 checkout, verified success/failure, confirmed-seat UI and chat notice

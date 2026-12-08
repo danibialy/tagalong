@@ -180,7 +180,7 @@ export const updatePlan = createServerFn({ method: "POST" })
         plan_type: plan.planType,
         date: plan.date,
         departure_time: plan.departureTime,
-        estimated_return: plan.estimatedReturn,
+        estimated_return: plan.estimatedReturn ?? null,
         capacity: plan.capacity,
         cost_per_person: plan.costPerPerson,
         meeting_point: plan.meetingPoint,

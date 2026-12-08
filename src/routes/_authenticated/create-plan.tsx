@@ -107,7 +107,6 @@ function PlanForm({ initial }: { initial: PlanDetails | null }) {
     planType !== "",
     date !== "" && !dateError,
     time !== "",
-    ret !== "" && !retError,
     capacity !== null,
     cost.trim() !== "" && !costError,
     meeting.trim() !== "",
@@ -115,7 +114,7 @@ function PlanForm({ initial }: { initial: PlanDetails | null }) {
     langA !== "" && langB !== "" && !langError,
   ];
   const doneCount = done.filter(Boolean).length;
-  const ready = doneCount === done.length && !linkError;
+  const ready = doneCount === done.length && !retError && !linkError;
 
   const mutation = useMutation({
     mutationFn: (input: CreatePlanInput) =>
@@ -134,13 +133,13 @@ function PlanForm({ initial }: { initial: PlanDetails | null }) {
   });
 
   const publish = () => {
-    if (!ready || !retDate || capacity === null || !planType || !car) return;
+    if (!ready || capacity === null || !planType || !car) return;
     mutation.mutate({
       destination: destination.trim(),
       planType,
       date,
       departureTime: time,
-      estimatedReturn: retDate.toISOString(),
+      estimatedReturn: retDate ? retDate.toISOString() : undefined,
       capacity,
       costPerPerson: costNum,
       meetingPoint: meeting.trim(),
@@ -209,15 +208,6 @@ function PlanForm({ initial }: { initial: PlanDetails | null }) {
         </div>
 
         <div>
-          <Label htmlFor="return" required>Estimated return</Label>
-          <div className={`${field} ${retError ? "border-2 border-destructive" : "border-border"}`}>
-            <input id="return" type="datetime-local" value={ret} onChange={(e) => setRet(e.target.value)} aria-invalid={retError} className={inputCls} />
-            <Clock className="size-6 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </div>
-          {retError && <FieldError id="return-error">Return must be after departure</FieldError>}
-        </div>
-
-        <div>
           <Label required>Capacity</Label>
           <div className="flex items-center gap-3">
             <button type="button" aria-label="Fewer seats" disabled={capacity === null || capacity <= 1} onClick={() => setCapacity((c) => Math.max(1, (c ?? 1) - 1))} className="grid size-12 place-items-center rounded-xl border border-border bg-card disabled:opacity-50">
@@ -278,6 +268,15 @@ function PlanForm({ initial }: { initial: PlanDetails | null }) {
         <p className="text-base text-muted-foreground">Overnight trips also ask for an accommodation or rental link.</p>
 
         <div>
+          <Label htmlFor="return">Estimated return</Label>
+          <div className={`${field} ${retError ? "border-2 border-destructive" : "border-border"}`}>
+            <input id="return" type="datetime-local" value={ret} onChange={(e) => setRet(e.target.value)} aria-invalid={retError} className={inputCls} />
+            <Clock className="size-6 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </div>
+          {retError && <FieldError id="return-error">Return must be after departure</FieldError>}
+        </div>
+
+        <div>
           <Label htmlFor="description">Description</Label>
           <textarea id="description" value={description} maxLength={1000} rows={2} onChange={(e) => setDescription(e.target.value)} placeholder="What is the plan about?" className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-lg outline-hidden placeholder:text-muted-foreground" />
         </div>
@@ -296,7 +295,7 @@ function PlanForm({ initial }: { initial: PlanDetails | null }) {
           {!ready && (
             <p className="mb-3 flex gap-2 text-base text-muted-foreground">
               <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-              {doneCount} of 10 required fields done. {hasErrors ? "Fix the errors and complete the rest to save." : `${initial ? "Save changes" : "Publish plan"} unlocks when all are complete.`}
+              {doneCount} of {done.length} required fields done. {hasErrors ? "Fix the errors and complete the rest to save." : `${initial ? "Save changes" : "Publish plan"} unlocks when all are complete.`}
             </p>
           )}
           {mutation.isError && <FieldError id="publish-error">We couldn't save your plan. Please try again.</FieldError>}

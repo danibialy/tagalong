@@ -15,7 +15,7 @@ export const createPlan = createServerFn({ method: "POST" })
         plan_type: data.planType,
         date: data.date,
         departure_time: data.departureTime,
-        estimated_return: data.estimatedReturn,
+        estimated_return: data.estimatedReturn ?? null,
         capacity: data.capacity,
         cost_per_person: data.costPerPerson,
         meeting_point: data.meetingPoint,

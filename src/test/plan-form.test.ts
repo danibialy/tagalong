@@ -24,6 +24,11 @@ describe("create plan rules", () => {
     expect(createPlanSchema.safeParse({ ...base, costPerPerson: -1 }).success).toBe(false);
     expect(createPlanSchema.safeParse({ ...base, costPerPerson: 0 }).success).toBe(true);
   });
+  it("estimated return is optional", () => {
+    const { estimatedReturn: _drop, ...withoutReturn } = base;
+    expect(createPlanSchema.safeParse(withoutReturn).success).toBe(true);
+    expect(createPlanSchema.safeParse({ ...base, estimatedReturn: "" }).success).toBe(false);
+  });
   it("language pair is saved as 'A ↔ B'", () => {
     expect(languagePair("Spanish", "English")).toBe("Spanish ↔ English");
   });

@@ -180,10 +180,12 @@ function PlanPage() {
             <DetailRow icon={<Clock className="size-6" aria-hidden="true" />}>
               <span className="font-semibold">Departure</span><br />{formatTime(plan.departureTime)}
             </DetailRow>
-            <DetailRow icon={<Clock className="size-6" aria-hidden="true" />}>
-              <span className="font-semibold">Estimated return</span><br />
-              {plan.estimatedReturn ? formatReturnDateTime(plan.estimatedReturn, plan.date) : "Not specified"}
-            </DetailRow>
+            {plan.estimatedReturn && (
+              <DetailRow icon={<Clock className="size-6" aria-hidden="true" />}>
+                <span className="font-semibold">Estimated return</span><br />
+                {formatReturnDateTime(plan.estimatedReturn, plan.date)}
+              </DetailRow>
+            )}
             <DetailRow icon={<MapPin className="size-6" aria-hidden="true" />}>
               <span className="font-semibold">Meeting point</span><br />{plan.meetingPoint}
             </DetailRow>

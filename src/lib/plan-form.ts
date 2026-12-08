@@ -21,7 +21,7 @@ export const createPlanSchema = z.object({
   planType: z.enum(["errand", "day_trip", "overnight"]),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   departureTime: z.string().regex(/^\d{2}:\d{2}$/),
-  estimatedReturn: z.string().datetime({ offset: true }),
+  estimatedReturn: z.string().datetime({ offset: true }).optional(),
   capacity: z.number().int().min(1).max(7),
   costPerPerson: z.number().min(0).max(10000),
   meetingPoint: z.string().trim().min(1).max(120),
